@@ -1,0 +1,54 @@
+// 무기 숫자표와 손에 든 총의 움직임(반동·흔들림·장전)
+import * as THREE from 'three';
+import {GLTFLoader} from './lib/GLTFLoader.js';
+import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
+const V=THREE.Vector3,rnd=(a,b)=>a+Math.random()*(b-a);
+// kind: ray=바로 맞음, shot=날아감, beam=계속 뿜음, toss=던짐. tol=조준 봐주는 각도(라디안)
+export const G={
+  pistol:{n:'번개콩',d:'가볍고 정확해요. 머리를 노리면 세요',kind:'ray',dmg:15,rpm:400,mag:14,rl:1.1,spr:.004,kick:1,tol:.010,col:0x35bfff,snd:'pistol',at:[0.119,-0.157,-0.70],s:1,head:2},
+  smg:{n:'말벌',d:'다다다다 빠르게 쏘고 조금 튀어요',kind:'ray',dmg:7,rpm:880,mag:36,rl:1.5,spr:.013,auto:1,kick:.55,tol:.012,col:0xff7a20,snd:'smg',at:[0.131,-0.157,-0.66],s:.92,head:1.5},
+  rifle:{n:'불새',d:'초록 불덩이가 날아가요. 움직이는 사람은 앞을 쏘세요',kind:'shot',dmg:14,rpm:470,mag:28,rl:1.7,spr:.006,auto:1,kick:.8,tol:.012,sp:30,r:.09,col:0x4dff8a,snd:'rifle',at:[0.131,-0.168,-0.64],s:.80,head:1.6},
+  shotgun:{n:'대포밥',d:'가까이서 한 방. 멀면 약해요',kind:'ray',dmg:8,pel:9,rpm:78,mag:6,rl:.42,each:1,spr:.052,kick:3.2,tol:.006,far:3.2,col:0xff8a2a,snd:'shotgun',at:[0.131,-0.157,-0.64],s:.80,head:1.3,pump:1},
+  rail:{n:'바늘구멍',d:'꾹 눌러 모았다 떼면 꿰뚫어요. 조준경 4배',kind:'ray',dmg:68,rpm:60,mag:4,rl:2.1,spr:.0008,hold:.55,kick:3.6,tol:.005,zoom:4,scope:1,col:0xa874ff,snd:'rail',at:[0.125,-0.174,-0.60],s:.68,head:1.8},
+  mini:{n:'콩타작',d:'돌기 시작하면 아무도 못 막아요. 뜨거워지면 쉬어요',kind:'ray',dmg:5.5,rpm:1350,mag:140,rl:2.6,spr:.020,auto:1,wind:.65,heat:.010,kick:.38,tol:.012,col:0xffc040,snd:'mini',at:[0.150,-0.191,-0.66],s:.80,head:1.4},
+  arc:{n:'번개사슬',d:'대충 겨눠도 번개가 따라가요. 6미터까지',kind:'beam',dps:52,use:16,mag:100,rl:1.6,cone:.16,far:6.5,kick:.12,tol:0,col:0x7ab6ff,snd:'arc',at:[0.131,-0.168,-0.70],s:.86,head:1},
+  rocket:{n:'따라가',d:'쏘면 상대를 쫓아가요. 옆 사람도 같이 아파요',kind:'shot',dmg:58,rpm:55,mag:2,rl:2.2,spr:0,kick:4,tol:.02,sp:9,r:.30,home:1,splash:1.3,col:0xff4a30,snd:'rocket',at:[0.144,-0.139,-0.60],s:.72,head:1},
+  ice:{n:'얼음땡',d:'다섯 번 맞히면 꽁꽁 얼어요',kind:'shot',dmg:8,rpm:330,mag:20,rl:1.5,spr:.012,auto:1,kick:.6,tol:.016,sp:22,r:.11,cold:1,col:0x7fe9ff,snd:'ice',at:[0.131,-0.168,-0.66],s:.84,head:1.3},
+  water:{n:'물대포',d:'물줄기가 휘어 날아가요. 폰을 흔들면 물이 차요',kind:'shot',dmg:3,rpm:1200,mag:100,rl:1.4,spr:.010,auto:1,kick:.10,tol:.018,sp:11,r:.12,drop:5.5,wet:1,col:0x53c8ff,snd:'water',at:[0.138,-0.162,-0.66],s:.86,head:1.5,shake:1},
+  snow:{n:'눈뭉치',d:'꾹 눌렀다 떼거나, 누른 채 폰을 휙 던지세요',kind:'toss',dmg:24,rpm:130,mag:1,rl:.35,spr:0,kick:1,tol:.02,sp:13,r:.14,drop:6,col:0xeaf4ff,snd:'toss',at:[0.094,-0.122,-0.60],s:.95,head:1.8},
+  stone:{n:'짱돌',d:'눈보다 느리지만 훨씬 아파요',kind:'toss',dmg:40,rpm:75,mag:1,rl:.7,spr:0,kick:1.2,tol:.012,sp:12,r:.10,drop:6.5,col:0xb8b0a4,snd:'toss',at:[0.094,-0.122,-0.60],s:.90,head:1.8},
+  hole:{n:'블랙홀',d:'다 빨아들여요',kind:'toss',dmg:0,rpm:60,mag:1,rl:.5,spr:0,kick:1.5,tol:.05,sp:9,r:.2,drop:2.5,col:0xb050ff,snd:'toss',at:[0.094,-0.122,-0.60],s:.85,head:1}
+};
+export const FUTURE=['pistol','smg','rifle','shotgun','rail','mini','arc','rocket','ice'];
+const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const cache={};
+// 모형 불러오기(한 번만)
+export function model(n){ return cache[n]??=ld.loadAsync('m/'+n+'.glb').then(g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; const m=o.material; if(m.name==='glass'){ m.transparent=true; m.opacity=.38; m.depthWrite=false; m.side=THREE.FrontSide; } } }); return g.scene; }); }
+// 따로 쓰게 베끼기 (빛나는 재질은 저마다)
+export async function copy(n){ const s=(await model(n)).clone(true),M={}; s.traverse(o=>{ if(o.isMesh) o.material=M[o.material.name]??=o.material.clone(); }); s.userData.M=M; return s; }
+const spring=(k,d)=>({x:0,v:0,k,d,hit(a){ this.v+=a; },go(dt,to=0){ const n=Math.ceil(dt/.006); for(let i=0;i<n;i++){ const h=dt/n; this.v+=((to-this.x)*this.k-this.v*this.d)*h; this.x+=this.v*h; } return this.x; }});
+// 손에 든 무기 하나
+export class Hand{
+  constructor(env){ this.scene=new THREE.Scene(); this.scene.environment=env; this.cam=new THREE.PerspectiveCamera(50,1,.02,10); this.key=new THREE.DirectionalLight(0xfff2e0,1.8); this.key.position.set(-.6,1.4,.8); this.scene.add(this.key); this.flash=new THREE.PointLight(0xffffff,0,2.2,1.6); this.scene.add(this.flash); this.root=new THREE.Group(); this.scene.add(this.root); this.g=null; this.id=null; this.back=spring(330,20); this.up=spring(260,17); this.rol=spring(240,15); this.sx=spring(120,14); this.sy=spring(120,14); this.sl=spring(900,34); this.eq=0; this.rt=-1; this.aim=0; this.spin=0; this.glow=1; this.t=0; this.shells=[]; this.dark=false;
+    const c=this.cv=document.createElement('canvas'); c.width=128; c.height=64; this.cx=c.getContext('2d'); this.ct=new THREE.CanvasTexture(c); this.ct.colorSpace=THREE.SRGBColorSpace; this.mzl=new V(0,0,-.5); const sg=new THREE.CylinderGeometry(.006,.006,.022,8),sm=new THREE.MeshStandardMaterial({color:0xd9a038,metalness:.9,roughness:.3}); for(let i=0;i<14;i++){ const m=new THREE.Mesh(sg,sm); m.visible=false; this.scene.add(m); this.shells.push({m,v:new V(),t:9}); } this.si=0; }
+  // 무기 바꿔 들기
+  async hold(id){ if(this.id===id) return; this.id=id; this.eq=0; const s=await copy(id); if(this.id!==id) return; if(this.g) this.root.remove(this.g); this.g=s; this.P={}; this.B={}; s.traverse(o=>{ if(o.name&&!this.P[o.name]){ this.P[o.name]=o; this.B[o.name]={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}; } }); const m=this.P.screen; if(m&&m.isMesh){ m.geometry=m.geometry.clone(); m.geometry.computeBoundingBox(); const b=m.geometry.boundingBox,p=m.geometry.attributes.position,u=[]; for(let i=0;i<p.count;i++) u.push((p.getX(i)-b.min.x)/(b.max.x-b.min.x),(p.getY(i)-b.min.y)/(b.max.y-b.min.y)); m.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); m.material=new THREE.MeshBasicMaterial({map:this.ct,toneMapped:false}); } s.updateMatrixWorld(true); const z=this.P.muzzle; this.mz=z?z.getWorldPosition(new V()):new V(0,0,-.3); this.root.add(s); this.last=null; }
+  // 총에 달린 작은 화면: 남은 알
+  screen(txt,frac,warn){ const k=txt+'|'+(frac*20|0)+warn; if(k===this.last) return; this.last=k; const g=this.cx,c='#'+new THREE.Color(G[this.id]?.col??0xffffff).getHexString(); g.fillStyle='#04090c'; g.fillRect(0,0,128,64); g.fillStyle=warn?'#ff4040':c; g.font='46px "Do Hyeon",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,64,28); g.globalAlpha=.25; g.fillRect(8,52,112,7); g.globalAlpha=1; g.fillRect(8,52,112*Math.max(0,Math.min(1,frac)),7); this.ct.needsUpdate=true; }
+  // 쏠 때 튀기
+  kick(k,light=true){ const w=G[this.id]; this.back.hit(k*1.05); this.up.hit(k*1.9*(1-.4*this.aim)); this.rol.hit(k*rnd(-1.6,1.6)); this.sl.hit(2.2); if(light){ this.flash.color.set(w.col); this.fl=1; } this.glow=2.6; if(['pistol','smg','shotgun','mini'].includes(this.id)) this.eject(); }
+  eject(){ const e=this.shells[this.si++%this.shells.length],p=this.P&&this.P.eject; if(!p) return; p.getWorldPosition(e.m.position); e.v.set(rnd(.5,.9),rnd(.5,.9),rnd(-.1,.3)); e.w=new V(rnd(-20,20),rnd(-20,20),rnd(-20,20)); e.t=0; e.m.scale.setScalar(this.id==='shotgun'?1.8:this.id==='mini'?.8:1); e.m.visible=true; }
+  part(n,z=0,y=0,x=0,rx=0,rz=0,s=1){ const o=this.P[n]; if(!o) return; const b=this.B[n]; o.position.set(b.p.x+x,b.p.y+y,b.p.z+z); o.quaternion.copy(b.q); if(rx) o.rotateX(rx); if(rz) o.rotateZ(rz); o.scale.copy(b.s).multiplyScalar(s); }
+  // st: {W,H,yaw,pit(폰이 움직인 빠르기), aim, reload 0~1 또는 -1, charge, spin, heat, armed, hide, light}
+  tick(dt,st){
+    this.t+=dt; const w=G[this.id]; this.eq=Math.min(1,this.eq+dt/.28); this.aim+=((st.aim?1:0)-this.aim)*Math.min(1,dt*13); const tall=st.H>st.W; this.cam.aspect=st.W/st.H; this.cam.fov=tall?56:42; this.cam.updateProjectionMatrix(); const L=st.light||[.5,.5,.5],lu=(L[0]+L[1]+L[2])/3; this.scene.environmentIntensity=.22+lu*.62; this.key.intensity=.4+lu*2.0; this.key.color.setRGB(.7+.3*L[0]/(lu+.01),.7+.3*L[1]/(lu+.01),.7+.3*L[2]/(lu+.01));
+    this.fl=Math.max(0,(this.fl||0)-dt*14); this.flash.intensity=this.fl*2.2; this.glow+=(1-this.glow)*Math.min(1,dt*9); for(const e of this.shells) if(e.m.visible){ e.t+=dt; e.v.y-=4.5*dt; e.m.position.addScaledVector(e.v,dt); e.m.rotation.x+=e.w.x*dt; e.m.rotation.z+=e.w.z*dt; if(e.t>.8) e.m.visible=false; }
+    if(!this.g||!w) return; this.root.visible=!st.hide; const bk=this.back.go(dt),up=this.up.go(dt),ro=this.rol.go(dt),sx=this.sx.go(dt,Math.max(-1,Math.min(1,st.yaw*.35))),sy=this.sy.go(dt,Math.max(-1,Math.min(1,st.pit*.35))),sl=Math.max(0,this.sl.go(dt)); const a=this.aim*(w.kind==='toss'?0:1),e=1-Math.pow(1-this.eq,3),A=w.at,sd=st.left?-1:1; let r=st.reload,dn=0,tl=0; if(r>=0){ const k=Math.sin(Math.min(1,r*1.02)*Math.PI); dn=k*.035; tl=Math.min(1,k*1.6); }
+    const wx=tall?A[0]*.62:A[0]*1.25,wy=tall?A[1]*1.02:A[1]*.80; this.root.scale.setScalar(w.s*(tall?.86:.92)); this.root.position.set((wx*(1-a))*sd+sx*.022+Math.sin(this.t*1.3)*.0016,wy*(1-a*.42)-dn-(1-e)*.24+sy*.018+Math.sin(this.t*2.1)*.0016-(st.shield?.16:0),A[2]+bk*.030+(w.kind==='toss'?(st.charge||0)*.09:0)); this.root.rotation.set(up*.055+sy*.10-(1-e)*.9-tl*.10-(st.shield?.5:0)+(w.kind==='toss'?(st.charge||0)*.5:0),(.055*(1-a)-sx*.14+tl*.32)*1*sd,ro*.03-sx*.10+tl*.38*sd); 
+    const each=w.each; this.part('slide',each||w.pump?.055*Math.max(0,Math.sin(Math.min(1,(st.since||9)/.42)*Math.PI)):Math.min(.032,sl*.045)+(r>.80&&r<.95?.03*Math.sin((r-.80)/.15*Math.PI):0)); if(!each){ let my=0,ms=1; if(r>=0){ my=r<.38?-Math.max(0,(r-.10)/.28)*.30:r<.68?-(1-Math.max(0,(r-.42)/.26))*.30:0; ms=r>.36&&r<.42?.001:1; } if(this.id==='mini'&&r>=0) this.part('mag',0,my*.8,my*.3); else this.part('mag',0,my,0,my*.6,0,ms); } else if(this.P.mag) this.P.mag.visible=true;
+    this.part('trigger',st.fire?.006:0); if(this.P.barrel){ this.spin+=(st.spin||0)*dt*38; this.part('barrel',0,0,0,0,this.spin); } if(this.P.claw){ this.spin+=dt*(st.fire?16:1.2); this.part('claw',0,0,0,0,this.spin*.25); this.part('core',0,0,0,0,0,1+Math.sin(this.t*30)*.07*(st.fire?1:.2)); } if(this.P.ringa){ this.part('ringa',0,0,0,this.t*3.1); this.part('ringb',0,0,0,this.t*2.2,this.t*1.4); } if(this.id==='rail') for(let i=0;i<7;i++) this.part('coil'+i,0,0,0,0,0,1+.10*Math.max(0,Math.sin((st.charge||0)*9-i*.7+this.t*20*(st.charge>0?1:0)))*(st.charge||0)+sl*.05); if(this.P.rocket) this.P.rocket.visible=st.armed; if(w.kind==='toss') this.g.visible=st.armed||r>.3; if(w.kind==='toss'&&(this.id==='snow'||this.id==='stone')) this.g.rotation.set(this.t*.25,this.t*.3,0);
+    const M=this.g.userData.M; if(M.glow) M.glow.emissiveIntensity=(1.4+Math.sin(this.t*3)*.15)*this.glow*(1+(st.charge||0)*2.5)*(st.armed?1:.25); if(M.metal){ M.metal.emissive??=new THREE.Color(); M.metal.emissive.setRGB((st.heat||0)**2*1.3,(st.heat||0)**3*.35,0); M.metal.emissiveIntensity=1; }
+    this.root.updateMatrixWorld(true); this.mzl.copy(this.mz).applyMatrix4(this.root.matrixWorld);
+  }
+  // 총구가 세상에서 어디쯤인지 (화면에서 보이는 자리와 맞춤)
+  muzzle(cam,dist=.7){ const p=this.mzl.clone().project(this.cam); return new V(p.x,p.y,.5).unproject(cam).normalize().multiplyScalar(dist); }
+}
