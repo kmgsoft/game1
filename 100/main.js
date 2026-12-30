@@ -1,0 +1,24 @@
+import {W,H,P,S,FX,g,setG,reset,T,E,B,wake,mute,snd,cl,RI} from './kit.js'; import G1 from './g1.js'; import G2 from './g2.js'; import {TOP50} from './list.js';
+const GAMES=[...G1,...G2], $=i=>document.getElementById(i); let best={}, quiet=0; try{ best=JSON.parse(localStorage.getItem('ddong')||'{}'); quiet=+localStorage.getItem('ddongq')||0; }catch{} const keep=()=>{ try{ localStorage.setItem('ddong',JSON.stringify(best)); localStorage.setItem('ddongq',quiet); }catch{} };
+const cv=$('cv'); setG(cv.getContext('2d')); let cur=-1, mode='home', last=0, wait=0, err='';
+// 목록 화면
+function home(){ mode='home'; cur=-1; $('home').hidden=false; $('play').hidden=true; $('grid').innerHTML=GAMES.map((q,i)=>`<button data-g="${i}" style="background:${q.c.length<7||parseInt(q.c.slice(1,3),16)>150?q.c:'#cfd3ea'}"><span>${q.e}</span>${i+1}. ${q.n}${best[i]?`<small>최고 ${best[i]}</small>`:''}</button>`).join(''); $('mu').textContent=quiet?'소리 끔':'소리 켬'; }
+const show=t=>{ for(const k of['a','b']){ $('t'+k).hidden=k!==t; $('b'+k).classList.toggle('on',k===t); } };
+$('tb').innerHTML=TOP50.map(([n,w,v,d,y,o],i)=>`<li><h3>${i+1}. ${n}</h3><p class="num">${w} · ${v}</p><p>${d}</p><p><b>왜 통했나</b> ${y}</p><p><b>우리식이면</b> ${o}</p></li>`).join('');
+$('ba').onclick=()=>show('a'); $('bb').onclick=()=>show('b'); $('grid').onclick=e=>{ const b=e.target.closest('button'); if(b) open(+b.dataset.g); }; $('any').onclick=()=>open(RI(GAMES.length)); $('mu').onclick=()=>{ quiet=quiet?0:1; mute(quiet); keep(); home(); };
+// 게임 열기: 설명 → 누르면 시작 → 끝 → 누르면 다시
+function open(i){ wake(); mute(quiet); cur=i; mode='ready'; reset(); P.d=0; $('home').hidden=true; $('play').hidden=false; $('nm').textContent=`${i+1}. ${GAMES[i].n}`; wait=.25; fit(); }
+function begin(){ reset(); P.d=0; err=''; GAMES[cur].i(); mode='play'; wait=0; }
+$('out').onclick=home; $('nx').onclick=()=>open((cur+1)%GAMES.length); $('pv').onclick=()=>open((cur+GAMES.length-1)%GAMES.length);
+let Z=1; function fit(){ const w=innerWidth,h=innerHeight-$('bar').offsetHeight-6,z=Math.min(w/W,h/H,1.5),q=Math.min(devicePixelRatio||1,2.5); cv.style.width=W*z+'px'; cv.style.height=H*z+'px'; cv.width=Math.round(W*z*q); cv.height=Math.round(H*z*q); Z=z*q; } addEventListener('resize',fit);
+let id=null; const xy=e=>{ const r=cv.getBoundingClientRect(); P.x=(e.clientX-r.left)/r.width*W; P.y=(e.clientY-r.top)/r.height*H; }, safe=f=>{ try{ f(); }catch(e){ if(!err){ err=String(e?.stack||e); console.error('똥겜',cur+1,err); S.over='오류가 났어요. 다시 눌러 보세요'; } } };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(id!==null) return; id=e.pointerId; try{ cv.setPointerCapture(id); }catch{} wake(); xy(e); if(mode==='ready'||mode==='over'){ if(wait<=0) begin(); return; } P.d=1; P.sx=P.x; P.sy=P.y; P.dx=P.dy=0; safe(()=>GAMES[cur].p?.()); });
+cv.addEventListener('pointermove',e=>{ if(e.pointerId!==id) return; xy(e); if(P.d){ P.dx=P.x-P.sx; P.dy=P.y-P.sy; } });
+for(const t of['pointerup','pointercancel']) cv.addEventListener(t,e=>{ if(e.pointerId!==id) return; id=null; if(!P.d) return; xy(e); P.dx=P.x-P.sx; P.dy=P.y-P.sy; if(mode==='play'&&!S.over) safe(()=>GAMES[cur].r?.()); P.d=0; }); addEventListener('contextmenu',e=>e.preventDefault());
+const wrap=(t,n)=>{ const o=['']; for(const w of t.split(' ')){ if((o.at(-1)+w).length>n) o.push(''); o[o.length-1]+=(o.at(-1)?' ':'')+w; } return o; };
+function frame(t){ requestAnimationFrame(frame); const d=Math.min(.05,(t-last)/1000); last=t; if(mode==='home'||document.hidden) return; wait-=d; const q=GAMES[cur]; let sx=0; if(FX.sh>0){ FX.sh-=d; sx=Math.sin(t)*6*FX.sh*4; } g.setTransform(Z,0,0,Z,sx*Z,0); B(-20,0,W+40,H,q.c);
+if(mode==='ready'){ E(q.e,W/2,190,150,Math.sin(t*.004)*.12); const dk=parseInt(q.c.slice(1,3),16)<130&&q.c.length>4, c=dk?'#fff':'#2a1f3d'; T(q.n,W/2,320,40,c); wrap(q.h,17).forEach((s,i)=>T(s,W/2,375+i*28,22,c)); T('눌러서 시작',W/2,540,30,dk?'#ffe14a':'#c2410c'); return; }
+if(mode==='play'){ S.t+=d; g.save(); safe(()=>q.u(d)); g.restore(); g.globalAlpha=1; if(S.over){ mode='over'; FX.n=[]; wait=.7; P.d=0; S.nb=S.sc>(best[cur]||0); if(S.nb){ best[cur]=S.sc; keep(); } } } else { B(-20,0,W+40,H,q.c); B(24,60,312,480,'#ffffffe6',26); }
+for(const b of FX.b){ b.t+=d; b.vy+=700*d; b.x+=b.vx*d; b.y+=b.vy*d; if(b.t<.7) E(b.e,b.x,b.y,b.s,b.t*6,1-b.t/.7); } FX.b=FX.b.filter(b=>b.t<.7); for(const n of FX.n){ n.t+=d; g.globalAlpha=Math.max(0,1-n.t); T(n.s,cl(n.x,60,300),n.y-n.t*50,28,n.c); g.globalAlpha=1; } FX.n=FX.n.filter(n=>n.t<1);
+if(mode==='play'){ B(292,6,62,34,'#0008',12); T(S.sc,323,24,22,'#fff'); } else { E(q.e,W/2,130,100); T(S.over,W/2,230,S.over.length>12?26:34,'#e0243c'); T(S.sc+'점',W/2,320,70); T(S.nb?'최고 기록!':'최고 '+(best[cur]||0)+'점',W/2,385,26); if(wait<=0) T('눌러서 다시',W/2,500,30,'#c2410c'); } }
+mute(quiet); home(); show('a'); fit(); requestAnimationFrame(frame); window.DD={GAMES,S,P,open,begin,get mode(){ return mode; },get err(){ return err; }};
