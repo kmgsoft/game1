@@ -1,0 +1,11 @@
+// 소리: 녹음된 깨지는 소리를 재료별로 골라 냄
+const N={glass:6,gfall:3,wood:5,whit:4,metal:5,mfall:3,rock:4,rfall:4,plas:3,phit:4,cer:4,thud:4,boom:3,paper:3,air:3,water:2,bell:2,coin:2}, B={}, last={}; let C, out, mus, cur, live=0, on=true, song=null; export const snd={
+// 첫 손길에 켬
+async init(){ if(C) return C.resume(); C=new (window.AudioContext||window.webkitAudioContext)(); const k=C.createDynamicsCompressor(); k.threshold.value=-14; k.ratio.value=5; k.connect(C.destination); out=C.createGain(); out.gain.value=on?.9:0; out.connect(k); mus=C.createGain(); mus.gain.value=on?.3:0; mus.connect(k); this.song(song||'menu'); await Promise.all(Object.keys(N).flatMap(n=>Array.from({length:N[n]},(_,i)=>this.load(n+i)))); },
+async load(f){ try{ if(!B[f]) B[f]=await C.decodeAudioData(await (await fetch(`s/${f}.mp3`)).arrayBuffer()); }catch{} return B[f]; },
+// 한 번 내기. v=크기, r=높이. 같은 소리가 한꺼번에 겹치면 줄임
+play(n,v=1,r=1,wait=0){ if(!C||!on||live>26||v<.03) return; const t=C.currentTime+wait; if(t-(last[n]??-1)<.045) return; last[n]=t; const b=B[n+Math.floor(Math.random()*N[n])]; if(!b) return; const s=C.createBufferSource(), g=C.createGain(); s.buffer=b; s.playbackRate.value=r*(.88+Math.random()*.24); g.gain.value=Math.min(1.3,v); s.connect(g); g.connect(out); live++; s.onended=()=>{ live--; g.disconnect(); }; s.start(t); },
+// 피아노 부서질 때 아무 음이나 우르르
+piano(){ if(!C||!on) return; for(let i=0;i<22;i++){ const t=C.currentTime+i*.045+Math.random()*.06, f=65*2**(Math.floor(Math.random()*48)/12); for(const [h,a] of[[1,.16],[2,.07],[3.01,.03]]){ const o=C.createOscillator(), g=C.createGain(); o.frequency.value=f*h; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+.005); g.gain.exponentialRampToValueAtTime(.0005,t+1.6); o.connect(g); g.connect(out); o.start(t); o.stop(t+1.7); } } },
+async song(n){ song=n; if(!C) return; const b=await this.load(n); if(song!==n||!b) return; if(cur){ if(cur.n===n) return; const o=cur; o.g.gain.setTargetAtTime(0,C.currentTime,.25); setTimeout(()=>{ try{ o.s.stop(); }catch{} },1200); } const s=C.createBufferSource(), g=C.createGain(); s.buffer=b; s.loop=true; s.connect(g); g.connect(mus); s.start(); cur={n,s,g}; },
+toggle(){ on=!on; if(C){ out.gain.value=on?.9:0; mus.gain.value=on?.3:0; } return on; }, get on(){ return on; }, set on(v){ on=v; }, sleep(z){ if(C) z?C.suspend():C.resume(); }};
