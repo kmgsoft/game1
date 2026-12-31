@@ -94,7 +94,7 @@ export const advise=n=>{ const S=castOf(n).list, m=moodOf(n), L=new Set(), any=s
 const dullOf=n=>.01*Math.min(FULL,n||0);
 // 상태이상이 풀리는 빠르기 배율
 const cleanOf=n=>1+.22*str(n||0);
-const quickOf=n=>.07+.075*(eff(n)-1)*.75, barkT=n=>Math.max(3.4,6.6-.42*str(n)), shut={far:n=>Math.min(.75,.15*str(n)),near:n=>Math.min(.60,.11*str(n))};
+const quickOf=n=>.07+.075*(eff(n)-1)*.75, barkT=n=>Math.max(3.4,6.6-.42*str(n)), barkR=n=>150+19*(n-1), shut={far:n=>Math.min(.75,.15*str(n)),near:n=>Math.min(.60,.11*str(n))};
 // at=캐릭터가 몇 레벨에 배우는지. 오라 셋은 7·14·21레벨. 늦게 배우는 오라일수록 높은 단계(from)로 시작함
 export const SK_MAX=10;
 // 큰 발톱: 10단계에 두 배, 15단계에 세 배
@@ -103,7 +103,7 @@ const C1=(name,at,w,text,o={})=>({name,at,w,text,max:SK_MAX,...o}), UP=(of,name,
 export const CARDS={
 might:C1('센 발톱',1,9,n=>`모든 피해 +${r0(str(n)*12)}%`),
 range:C1('큰 발톱',1,7,n=>`할퀴기가 ${sizeOf(n).toFixed(1)}배로 커짐`),
-bark:C1('왈왈 짖기',1,7,n=>`${barkT(n).toFixed(1)}초마다 짖어서 둘레를 때리고 밀쳐냄`,{skill:1}),
+bark:C1('왈왈 짖기',1,7,n=>`${barkT(n).toFixed(1)}초마다 짖어서 충격파로 때리고 밀쳐냄. 배울수록 멀리 퍼짐 (범위 ${barkR(n)})`,{skill:1}),
 hide:C1('단단한 털',1,7,n=>`맞을 때마다 피해를 ${r0(str(n))}씩 뺌`,{def:1}),
 heal:C1('체력 회복',1,7,n=>`5초마다 체력 ${r0(str(n)*1.4)} 회복`,{def:1}),
 fana:C1('광분 오라',3,13,n=>`공격속도 +${r0(quickOf(n)*100)}%, 오라 안 몹 공격속도 -${r0(dullOf(n)*100)}%`,{aura:1,from:1}),
@@ -380,7 +380,7 @@ if(this.wake('volt',3)&&(C.thunder=(C.thunder??4)-dt)<=0){ const n=this.has('vol
 if(this.wake('burn',3)&&(C.rock=(C.rock??3)-dt)<=0) C.rock=this.fall()?5:1;
 if(this.wake('cold',3)&&(C.snow=(C.snow??5)-dt)<=0){ C.snow=8; const R=this.auraR('cold')*1.15; this.say('nova',{x:this.x,y:this.y,r:R}); for(const m of [...this.mobs]) if(Math.hypot(m.x-this.x,m.y-this.y)<R+m.r*.6){ m.stun=Math.max(m.stun||0,m.boss?.3:m.res.cold<100?1.6:.8); m.cold=1; this.harm(m,Math.ceil(power2.cold(this.has('cold'),W).dmg*2*E),{k:'cold',el:'cold'}); } }
 for(const k of['volt','burn','cold']){ const n=this.has(k); if(!n) continue; C[k]=(C[k]??.8)-dt; if(C[k]>0) continue; C[k]=AURA[k].every*(this.fx.has('cast')?.85:1)*(this.perk(k,3)?.75:1); const R=this.auraR(k), p=power2[k](n,W), L=this.mobs.filter(m=>Math.hypot(m.x-this.x,m.y-this.y)<R+m.r*.6), hit=[]; for(const m of L){ if(k==='volt'){ if(this.r()>p.odds+(this.perk('volt')?.15:0)) continue; hit.push([m.x,m.y,m.id]); if(!m.boss) m.reel=Math.max(m.reel||0,m.res.volt<100?.34:.17); this.harm(m,Math.ceil(this.roll(1,p.max)*E*(m.boss&&this.perk('volt',2)?1.4:1)),{k:'volt',el:'volt'}); if(this.wake('volt',2)&&m.hp>0) m.stun=Math.max(m.stun||0,m.boss?.08:m.res.volt<100?.5:.25); if(this.wake('volt')&&hit.length<=4) this.arc(m,2); } else if(k==='burn'){ this.ignite(m,Math.ceil(p.dot*E)); hit.push([m.x,m.y,m.id]); if(this.wake('burn',2)&&hit.length<=6){ const o=this.mobs.find(o=>o!==m&&!(o.burn>0)&&Math.hypot(o.x-m.x,o.y-m.y)<130); if(o) this.ignite(o,Math.ceil(p.dot*E)); } this.harm(m,Math.ceil(p.dmg*E),{k:'fire',el:'fire'}); } else{ this.chill(m,p.slow,1.7); if(this.perk('cold')&&!m.boss&&this.r()<.08){ m.stun=Math.max(m.stun||0,m.res.cold<100?1:.5); m.cold=1; } hit.push([m.x,m.y,m.id]); this.harm(m,Math.ceil(p.dmg*E),{k:'cold',el:'cold'}); } } relic.aura(this,k,L); this.say('pulse',{k,r:R,n:Math.min(8,str(n)),hit}); }
-let n=this.st('bark'); if(n){ C.bark=(C.bark??2)-dt; if(C.bark<=0){ C.bark=barkT(this.has('bark'))+this.r()*1.6; for(let i=0;i<(this.twin('bark')?2:1);i++) this.zones.push({k:'bark',stun:this.wake('bark')?1:0,follow:true,x:0,y:0,r:(140+n*16)*this.area*(this.perk('bark',3)?1.3:1),wait:i*.35,full:1,clear:this.perk('bark'),dice:skillDice('bark',this.w,this.plus).map(v=>Math.max(1,Math.round(v*(1+.10*n)))),n:Math.min(5,Math.round(n))}); } }
+let n=this.st('bark'); if(n){ C.bark=(C.bark??2)-dt; if(C.bark<=0){ C.bark=barkT(this.has('bark'))+this.r()*1.6; for(let i=0;i<(this.twin('bark')?2:1);i++) this.zones.push({k:'bark',stun:this.wake('bark')?1:0,follow:true,x:0,y:0,r:barkR(this.has('bark'))*this.area*(this.perk('bark',3)?1.3:1),wait:i*.35,full:1,clear:this.perk('bark'),dice:skillDice('bark',this.w,this.plus).map(v=>Math.max(1,Math.round(v*(1+.10*n)))),n:Math.min(5,Math.round(n))}); } }
 if(n=this.st('orbit')){ this.orb+=dt*(2.3+.12*n)*(this.perk('orbit',3)?1.4:1); const L=1+Math.round(n), R0=104*Math.sqrt(this.area); this.ring=Array.from({length:L},(_,i)=>{ const a=this.orb+i/L*TAU; return [this.x+Math.cos(a)*R0,this.y+Math.sin(a)*R0,a]; }); if(this.wake('orbit',2)) for(let i=0;i<L;i++){ const a=-this.orb*.8+i/L*TAU, q=R0+95; this.ring.push([this.x+Math.cos(a)*q,this.y+Math.sin(a)*q,a]); } if(this.perk('orbit')) for(const s of this.shots) if(s.foe&&this.ring.some(p=>Math.hypot(p[0]-s.x,p[1]-s.y)<34)){ s.life=0; this.say('thud',{x:s.x,y:s.y}); } for(const m of [...this.mobs]){ if((m.orb||0)>this.t) continue; if(this.ring.some(p=>Math.hypot(p[0]-m.x,p[1]-m.y)<m.r*.8+20)){ m.orb=this.t+(this.perk('orbit',3)?.38:.55); if(this.wake('orbit')&&!m.boss) m.stun=Math.max(m.stun||0,.4); const [v,c]=this.dice(skillDice('orbit',this.w,this.plus)[m.size==='large'?1:0]), l=Math.hypot(m.x-this.x,m.y-this.y)||1, k=m.boss?4:90; m.kx+=(m.x-this.x)/l*k; m.ky+=(m.y-this.y)/l*k; this.harm(m,Math.round(v*(this.perk('orbit',2)?1.4:1)),{crit:c,k:'orbit',el:'phys'}); } } }
 }
 closest(R){ let T=null; for(const m of this.mobs){ const d=Math.hypot(m.x-this.x,m.y-this.y); if(d<R){ R=d; T=m; } } return T; }
