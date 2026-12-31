@@ -8,8 +8,11 @@ berserk:'체력이 낮을수록 빨라짐. 공격속도 최대 +45%',shield:'12�
 // 더 배울 스킬이 없는 47레벨부터 100까지는 능력치. 10레벨마다 큰 것 하나
 const STAT={1:['hp',8,'체력 +8'],2:['ac',.5,'방어력 +0.5'],3:['res',2,'속성 저항 +2%'],4:['might',.015,'모든 피해 +1.5%'],5:['tough',.01,'받는 피해 -1%'],6:['hp',8,'체력 +8'],7:['res',2,'속성 저항 +2%'],8:['el',5,'속성 피해 +5%'],9:['crit',.01,'치명타 +1%']}, PEAK={55:['leech',.02,'피흡 +2%'],50:['res',10,'속성 저항 +10%'],60:['regen',3,'5초마다 체력 3 회복'],70:['dodge',.05,'공격을 5% 확률로 피함'],80:['cap',5,'속성 저항 한도 75% → 80%'],90:['hp',50,'체력 +50'],100:['tough',.10,'받는 피해 -10%']};
 export const gain=lv=>lv>46?PEAK[lv]||STAT[lv%10]:lv<=14&&lv%4===2?['hits',1,`공격 횟수 ${(lv+2)/4+1}번!`]:null;
+// 레벨마다 따로 조금씩 쌓이는 패시브. 여덟 레벨에 한 바퀴 (100레벨이면 피해 +40%, 할퀴기 크기 +30%, 치명타 +15%쯤)
+const GROW=[['might',.011,'피해 +1.1%'],['ward',.0125,'근접·원거리 피해 -1.25%'],['size',.025,'할퀴기 크기 +2.5%'],['might',.011,'피해 +1.1%'],['crit',.0125,'치명타 +1.25%'],['regen',.42,'체력 회복 조금 더'],['might',.011,'피해 +1.1%'],['clean',.042,'독·저주 4% 빨리 풀림']];
+export const grow=lv=>GROW[(lv-2)%8];
 // lv=여기까지 배움
-export const passive=lv=>{ const P={hp:0,ac:0,move:0,leech:0,res:0,far:0,crit:0,last:0,hits:0,dodge:0,tough:0,might:0,regen:0,cap:0,el:0}; for(let i=2;i<=lv;i++){ const g=gain(i); if(g) P[g[0]]+=g[1]; } return P; };
+export const passive=lv=>{ const P={hp:0,ac:0,move:0,leech:0,res:0,far:0,near:0,crit:0,last:0,hits:0,dodge:0,tough:0,might:0,regen:0,cap:0,el:0,size:0,clean:0,ward:0}; for(let i=2;i<=lv;i++) for(const g of[gain(i),grow(i)]) if(g) P[g[0]]+=g[1]; P.far=P.near=P.ward; return P; };
 // 둘레 때리기. 속성 el, 상태까지
 const burst=(g,x,y,r,n,el,k,then)=>{ for(const m of [...g.mobs]) if(Math.hypot(m.x-x,m.y-y)<=r+m.r*.6){ then?.(m); g.harm(m,Math.max(1,Math.round(n)),{k,el}); } };
 // 확률 발동: f 능력이 있고 쉬는 시간(0.7초)이 지났으면 p 확률로 참
