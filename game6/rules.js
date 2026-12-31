@@ -1,6 +1,6 @@
 // 개판 5분 전: 규칙만. 화면 없이도 돌아감 (시험용 로봇이 수백 판 돌림)
-// 랜덤 타워디펜스 방식: 돈으로 아무 동물이나 뽑고, 똑같은 동물 둘을 합치면 같은 종의 다음 단계로 진화함
-export const GR=['일반','매직','레어','유니크','신화'],GC=['#d9dee4','#4aa8ff','#ffd23f','#ff8a2b','#ff4d5e'],TOP=4;
+// 랜덤 타워디펜스, 가로 화면, 혼자 하기: 광물로 아무 동물이나 뽑고, 똑같은 동물 둘을 합치면 같은 종의 다음 단계로 진화함
+export const GR=['일반','매직','레어','유니크','신화'],GC=['#eef3fa','#2fb6ff','#a855ff','#ff8a1f','#3fe060'],TOP=4;
 // 세 편(강화는 편마다 따로)
 export const TEAM=[['앙앙단','고양이 · 쿠미 · 보드리'],['으르렁단','호랑이 · 사자 · 독수리'],['묵직단','판다 · 펭귄 · 코끼리 · 기린']];
 // kind: one=한 마리, area=둘레, line=일직선, chain=옮겨 붙음, slow·stun·soft(물렁)·burn=상태, buff·gold=도와주기. 거리 단위=칸. g=단계 0~4
@@ -24,92 +24,97 @@ export const BY=GR.map((_,g)=>KIND.map(a=>a+'.'+g));
 export const PAIR=[{k:'trade',a:['lion'],b:['panda'],n:'사자! 판다!',d:'붙여 두면 8초마다 돈을 벌어요'},{k:'foe',a:['cat'],b:['kumi','bodri'],n:'개와 고양이',d:'앙숙이라 둘 다 15% 빨리 때려요'},{k:'ice',a:['penguin'],b:['elephant'],n:'팥빙수',d:'느려지는 효과가 더 세져요'},{k:'high',a:['giraffe'],b:['eagle'],n:'높으신 분들',d:'둘 다 거리 +0.6칸'},{k:'pup',a:['tiger'],b:['kumi','bodri'],n:'하룻강아지',d:'범 무서운 줄 몰라 강아지가 40% 세져요'}];
 // 동물이 싫어하는 물건들. sp=빠르기, hp=튼튼함, df=단단함
 export const MOBS={cuke:{n:'오이',sp:1,hp:1},soap:{n:'미끌 비누',sp:1.45,hp:.7},clip:{n:'발톱깎이',sp:1.05,hp:1.15,df:8},cone:{n:'넥카라',sp:.85,hp:1.6,df:14},alarm:{n:'알람시계',sp:1.25,hp:.95},dryer:{n:'드라이기',sp:1.1,hp:1.25},scale:{n:'체중계',sp:.7,hp:2.3,df:26},pill:{n:'가루약',sp:1.3,hp:.9},brush:{n:'칫솔',sp:1.15,hp:1.1},leash:{n:'산책 끝',sp:1,hp:1.3},b_vac:{n:'대왕 청소기',boss:1},b_bath:{n:'목욕 시간',boss:1},b_syr:{n:'왕주사기',boss:1},b_vet:{n:'동물병원 가는 가방',boss:1}};
-export const DIFF=[{k:0,n:'쉬움',d:'처음엔 이거',hp:1.15,g:1.12,w:30,df:.55,fee:1},{k:1,n:'보통',d:'할 만해요',hp:1.15,g:1.135,w:30,df:.9,fee:1.4},{k:2,n:'악몽',d:'신화 열은 있어야',hp:1.2,g:1.118,w:40,df:1.05,fee:2},{k:3,n:'지옥',d:'진짜 개판',hp:1.2,g:1.108,w:50,df:1.25,fee:3}];
-export const W=8,H=4,CAP=100,ROUND=18,BOSS=45; const TR={w:7.1,h:4.1}; export const LOOP=2*(TR.w+TR.h);
-// 길: 판 둘레를 시계 방향으로. s=걸어온 거리 → 판 가운데 기준 자리(칸)
-export function at(s){ s=((s%LOOP)+LOOP)%LOOP; const {w,h}=TR; if(s<w) return [-w/2+s,-h/2]; s-=w; if(s<h) return [w/2,-h/2+s]; s-=h; if(s<w) return [w/2-s,h/2]; s-=w; return [-w/2,h/2-s]; }
-export const cell=i=>[(i%W-(W-1)/2)*.79,((i/W|0)-(H-1)/2)*.80];
+export const DIFF=[{k:0,n:'쉬움',d:'처음엔 이거',hp:1,g:1.17,w:30,df:.55,fee:1,life:30},{k:1,n:'보통',d:'할 만해요',hp:1,g:1.195,w:30,df:.9,fee:1.4,life:20},{k:2,n:'악몽',d:'신화 열 마리쯤',hp:1,g:1.18,w:40,df:1.05,fee:2,life:20},{k:3,n:'지옥',d:'진짜 개판',hp:1,g:1.175,w:50,df:1.25,fee:3,life:15}];
+export const ROUND=20,BOSS=40,RR=1.18,PW=3,PH=2,N=36;
+// 지도: 터 여섯 개(3×2칸)와 그 사이를 구불구불 도는 길. 단위=칸, 가운데가 0
+export const RX=[-6.3,-2.1,2.1,6.3],RY=[-3.2,0,3.2],PLOT=[-1.6,1.6].flatMap(y=>[-4.2,0,4.2].map(x=>[x,y])),MW=13.9,MH=7.7;
+export const TURN=[[RX[0],RY[0]-1.4],[RX[0],RY[2]],[RX[1],RY[2]],[RX[1],RY[0]],[RX[2],RY[0]],[RX[2],RY[2]],[RX[3],RY[2]],[RX[3],RY[1]],[RX[0]-1.6,RY[1]]];
+// 길을 잘게 나눈 점들. 모퉁이는 둥글게
+const ST=.1,WAY=(()=>{ const P=[],add=(x,y)=>P.push([x,y]),r=.5; for(let i=0;i<TURN.length-1;i++){ const [ax,ay]=TURN[i],[bx,by]=TURN[i+1],l=Math.hypot(bx-ax,by-ay),dx=(bx-ax)/l,dy=(by-ay)/l,s=i?r:0,e=i<TURN.length-2?l-r:l; for(let q=s;q<e;q+=.05) add(ax+dx*q,ay+dy*q); if(i<TURN.length-2){ const [cx,cy]=TURN[i+2],m=Math.hypot(cx-bx,cy-by),ex=(cx-bx)/m,ey=(cy-by)/m; for(let k=0;k<1;k+=.07){ const a=(1-k)*(1-k),c=k*k,b=1-a-c; add((bx-dx*r)*a+bx*b+(bx+ex*r)*c,(by-dy*r)*a+by*b+(by+ey*r)*c); } } }
+  const O=[P[0]]; let need=ST; for(let i=1;i<P.length;i++){ let [ax,ay]=P[i-1]; const [bx,by]=P[i]; let l=Math.hypot(bx-ax,by-ay); while(l>=need){ ax+=(bx-ax)*need/l; ay+=(by-ay)*need/l; O.push([ax,ay]); l=Math.hypot(bx-ax,by-ay); need=ST; } need-=l; } return O; })();
+export const LEN=(WAY.length-1)*ST;
+export function at(s){ const q=Math.max(0,Math.min(WAY.length-1.001,s/ST)),i=q|0,k=q-i,a=WAY[i],b=WAY[i+1]; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; }
+export const plot=i=>i/(PW*PH)|0; export const cell=i=>{ const [x,y]=PLOT[plot(i)],j=i%(PW*PH); return [x+j%PW-1,y+(j/PW|0)-.5]; };
+const near=(i,j)=>{ const a=cell(i),b=cell(j); return plot(i)===plot(j)&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<1.1; };
+// 자리 값: 손이 닿는 길이가 길수록 좋은 자리
+export const VAL=Array.from({length:N},(_,i)=>{ const [x,y]=cell(i); return WAY.reduce((n,p)=>n+(Math.hypot(p[0]-x,p[1]-y)<2.4?ST:0),0); });
+const ORDER=[...VAL.keys()].sort((a,b)=>VAL[b]-VAL[a]);
 export const rng=seed=>{ let a=seed>>>0; return()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; }; };
-// 뽑기: 거의 일반, 아주 가끔 대박
-export const ODDS=[90,8.4,1.4,.2],COST=30; export const upCost=l=>40+22*l,UPW=.16;
-// 도박: 뼈다귀로 한 방. [단계, 뼈, 확률]
-export const BET=[[1,1,.85],[2,1,.38],[3,2,.17]];
-// 현상수배: 내 길에 센 놈을 하나 불러서 잡으면 상금. [이름, 모습, 체력 배수, 돈, 뼈, 다시 부를 때까지]
-export const BOUNTY=[['길 잃은 청소기','b_vac',9,70,0,50],['화난 목욕탕','b_bath',26,40,1,75],['왕주사기 두목','b_syr',62,0,3,100]];
-// 한 사람의 판
+// 뽑기: 거의 일반, 아주 가끔 대박. 강화·도박·바꾸기는 가스로
+export const ODDS=[90,8.4,1.4,.2],COST=30,UPW=.16,GASCOST=100; export const upCost=l=>30+14*l;
+export const BET=[[1,30,.85],[2,45,.38],[3,90,.17]];
+// 개인 미션: 센 놈을 하나 불러 잡으면 상금, 놓치면 목숨 1. [이름, 모습, 체력 배수, 광물, 가스, 다시 부를 때까지]
+export const MISSION=[['길 잃은 청소기','b_vac',7,100,0,45],['화난 목욕탕','b_bath',22,60,60,70],['왕주사기 두목','b_syr',55,0,200,100]];
 export class Side{
-  constructor(seed,diff,lv={}){ this.R=rng(seed); this.D=diff; this.lv=lv; this.cells=Array(W*H).fill(null); this.mobs=[]; this.gold=180; this.bone=0; this.n=0; this.bc=[0,0,0]; this.up=[0,0,0]; this.ev=[]; this.t=0; this.id=1; this.kills=0; this.done=0; this.made={}; this.seen=new Set(); this.pt=0; this.bull=0; this.dealt={}; }
-  say(k,o={}){ this.ev.push({k,...o}); if(this.ev.length>400) this.ev.shift(); }
-  get cost(){ return COST; }
+  constructor(seed,diff,lv={}){ this.R=rng(seed); this.D=diff; this.lv=lv; this.cells=Array(N).fill(null); this.mobs=[]; this.gold=180; this.gas=0; this.life=diff.life; this.n=0; this.bc=[0,0,0]; this.up=[0,0,0]; this.ev=[]; this.t=0; this.id=1; this.kills=0; this.made={}; this.pt=0; this.bull=0; this.leak=0; }
+  say(k,o={}){ this.ev.push({k,...o}); if(this.ev.length>500) this.ev.shift(); }
   any(g,not){ const L=BY[g].filter(k=>k!==not); return L[this.R()*L.length|0]; }
   roll(){ let r=this.R()*100; for(let g=0;g<4;g++) if((r-=ODDS[g])<0) return g; return 0; }
-  // 넣을 자리: 가운데 줄부터 빈칸
-  spot(){ let b=-1,v=1e9; for(let i=0;i<W*H;i++) if(!this.cells[i]){ const [x,y]=cell(i),q=Math.abs(Math.abs(x)-1.6)+Math.abs(y)*.4; if(q<v){ v=q; b=i; } } return b; }
-  give(k,at){ const i=at!=null&&!this.cells[at]?at:this.spot(); if(i<0) return false; this.cells[i]={k,n:1,cd:[0],ramp:0,sk:3,gt:0}; this.seen.add(k); this.say('in',{i,u:k}); return true; }
-  summon(){ if(this.gold<COST) return 'gold'; if(this.spot()<0) return 'full'; const k=this.any(this.roll()); this.gold-=COST; this.n++; this.give(k); if(UNITS[k].g>=2) this.say('wow',{u:k}); return k; }
-  // 똑같은 짝 찾기. 유니크는 짝이 없으면 다른 유니크와도 섞을 수 있음
+  spot(){ const i=ORDER.find(i=>!this.cells[i]); return i==null?-1:i; }
+  give(k,i,dm=0){ if(i==null||this.cells[i]) i=this.spot(); if(i<0) return false; this.cells[i]={k,cd:0,ramp:0,sk:3,gt:0,dm}; this.say('in',{i,u:k}); return true; }
+  // 광물로 아무 동물이나. i=고른 칸 (없으면 좋은 자리부터)
+  summon(i){ if(this.gold<COST) return 'gold'; if(this.spot()<0) return 'full'; const k=this.any(this.roll()); this.gold-=COST; this.n++; this.give(k,i); if(UNITS[k].g>=2) this.say('wow',{u:k}); return k; }
   mate(i){ const c=this.cells[i]; if(!c||UNITS[c.k].g>=TOP) return -1; return this.cells.findIndex((q,j)=>q&&j!==i&&q.k===c.k); }
   mix(i){ const c=this.cells[i]; if(!c||UNITS[c.k].g!==TOP-1||this.mate(i)>=0) return -1; return this.cells.findIndex((q,j)=>q&&j!==i&&UNITS[q.k].g===TOP-1); }
-  // i 자리로 j가 합쳐짐. 같은 동물=같은 종 다음 단계, 다른 유니크 둘=아무 신화
-  merge(i,j){ const a=this.cells[i],b=this.cells[j]; if(!a||!b||i===j) return false; const u=UNITS[a.k]; let k=null; if(a.k===b.k&&u.g<TOP) k=u.a+'.'+(u.g+1); else if(u.g===TOP-1&&UNITS[b.k].g===TOP-1) k=this.any(TOP); if(!k) return false; this.cells[i]=this.cells[j]=null; this.give(k,i); this.say('merge',{i,j,u:k}); const g=UNITS[k].g; if(g===TOP){ this.made[k]=(this.made[k]||0)+1; this.say('myth',{i,u:k}); } else if(g>=2) this.say('wow',{u:k}); return k; }
-  // 짝이 맞는 것 하나 / 전부 합치기
-  one(){ for(let g=0;g<TOP;g++) for(let i=0;i<W*H;i++) if(this.cells[i]&&UNITS[this.cells[i].k].g===g){ const j=this.mate(i); if(j>=0) return this.merge(i,j); } return false; }
-  all(){ let n=0; while(this.one()) n++; return n; }
-  get twins(){ const h=this.have(); let n=0; for(const k in h) if(UNITS[k].g<TOP) n+=h[k]>>1; return n; }
-  // 같은 단계 다른 동물로 바꾸기
-  swapFor(i){ const c=this.cells[i]; if(!c) return 0; const g=UNITS[c.k].g; return g>=TOP?3:g===TOP-1?2:1; }
-  change(i){ const c=this.cells[i],p=this.swapFor(i); if(!c||this.bone<p) return false; this.bone-=p; const k=this.any(UNITS[c.k].g,c.k); this.cells[i]=null; this.give(k,i); return k; }
-  sell(i){ const c=this.cells[i]; if(!c) return; const g=UNITS[c.k].g; if(g<3) this.gold+=[15,32,70][g]; else this.bone+=g===3?3:7; this.cells[i]=null; this.say('sell',{i}); return true; }
+  // i 자리로 j가 합쳐짐. 똑같은 동물=같은 종 다음 단계, 다른 유니크 둘=아무 신화
+  merge(i,j){ const a=this.cells[i],b=this.cells[j]; if(!a||!b||i===j) return false; const u=UNITS[a.k]; let k=null; if(a.k===b.k&&u.g<TOP) k=u.a+'.'+(u.g+1); else if(u.g===TOP-1&&UNITS[b.k].g===TOP-1) k=this.any(TOP); if(!k) return false; this.cells[i]=this.cells[j]=null; this.give(k,i,a.dm+b.dm); this.say('merge',{i,j,u:k}); const g=UNITS[k].g; if(g===TOP){ this.made[k]=(this.made[k]||0)+1; this.say('myth',{i,u:k}); } else if(g>=2) this.say('wow',{u:k}); return k; }
+  one(){ for(let g=0;g<TOP;g++) for(const i of ORDER) if(this.cells[i]&&UNITS[this.cells[i].k].g===g){ const j=this.mate(i); if(j>=0) return this.merge(i,j); } return false; }
+  get twins(){ const h={}; let n=0; for(const c of this.cells) if(c) h[c.k]=(h[c.k]||0)+1; for(const k in h) if(UNITS[k].g<TOP) n+=h[k]>>1; return n; }
+  swapFor(i){ const c=this.cells[i]; if(!c) return 0; const g=UNITS[c.k].g; return g>=TOP?90:g===TOP-1?60:30; }
+  change(i){ const c=this.cells[i],p=this.swapFor(i); if(!c||this.gas<p) return false; this.gas-=p; const k=this.any(UNITS[c.k].g,c.k); this.cells[i]=null; this.give(k,i,c.dm); return k; }
+  // 팔면 받는 것 [광물, 가스]
+  price(i){ return [[15,0],[32,0],[70,0],[0,90],[0,200]][UNITS[this.cells[i].k].g]; }
+  sell(i){ if(!this.cells[i]) return; const [a,b]=this.price(i); this.gold+=a; this.gas+=b; this.cells[i]=null; this.say('sell',{i,a,b}); return true; }
   swap(a,b){ if(a===b) return; [this.cells[a],this.cells[b]]=[this.cells[b],this.cells[a]]; this.say('move',{a,b}); }
-  have(){ const o={}; for(const c of this.cells) if(c) o[c.k]=(o[c.k]||0)+c.n; return o; }
-  bet(t){ const [g,c,p]=BET[t]; if(this.bone<c) return 'bone'; if(this.spot()<0) return 'full'; this.bone-=c; if(this.R()<p){ const k=this.any(g); this.give(k); this.say('bet',{ok:1,t,g,u:k}); if(t) this.say('wow',{u:k}); return k; } this.say('bet',{ok:0,t,g}); return null; }
-  upg(t){ const c=upCost(this.up[t]); if(this.gold<c) return false; this.gold-=c; this.up[t]++; this.say('up',{t}); return true; }
-  // 현상수배 부르기. hp=지금 판 몹 체력
-  hunt(t,hp){ if(this.bc[t]>0) return false; const b=BOUNTY[t]; this.bc[t]=b[5]; this.spawn(b[1],hp*b[2],8+t*6,1); this.mobs.at(-1).prize=[b[3],b[4]]; this.say('hunt',{t}); return true; }
-  // 옆에 붙은 짝 찾기
-  pairs(){ const o=this.cells.map(()=>({})),L=[]; for(let i=0;i<W*H;i++) for(const j of[i%W<W-1?i+1:-1,i+W<W*H?i+W:-1]){ if(j<0||!this.cells[i]||!this.cells[j]) continue; const x=UNITS[this.cells[i].k].a,y=UNITS[this.cells[j].k].a; for(const p of PAIR) if(p.a.includes(x)&&p.b.includes(y)||p.a.includes(y)&&p.b.includes(x)){ o[i][p.k]=o[j][p.k]=1; L.push([i,j,p.k]); } } this.pr=o; this.pl=L; return L; }
-  spawn(k,hp,df,boss){ const m=MOBS[k]; this.mobs.push({id:this.id++,k,hp:hp*(m.hp||1),max:hp*(m.hp||1),df:(df||0)+(m.df||0)*this.D.df,sp:.92*(m.sp||.62),s:-.6+this.R()*.3,o:(this.R()-.5)*.44,slow:0,st:0,stun:0,soft:0,sf:0,burn:0,bt:0,boss,x:0,y:0,f:0}); }
-  // 피해 주기
-  hurt(e,d,u,crit){ if(e.hp<=0) return; const df=Math.max(-40,e.df-(e.sf>0?e.soft:0)); d*=df>=0?100/(100+df):1+(-df)/100; if(u.exec&&!e.boss&&e.hp<e.max*u.exec) d=e.hp; e.hp-=d; e.f=.12; this.dealt[u.k]=(this.dealt[u.k]||0)+Math.min(d,d+e.hp); this.say('hit',{id:e.id,x:e.x,y:e.y,d,c:crit,u:u.k}); if(e.hp<=0){ this.kills++; const g=(e.boss?0:1); this.frac=(this.frac||0)+g*1.15+(e.prize?e.prize[0]:e.boss?90:0); const w=this.frac|0; this.frac-=w; this.gold+=w; if(e.boss){ const b=e.prize?e.prize[1]:e.boss; this.bone+=b; this.say('bosskill',{x:e.x,y:e.y,b,g:e.prize?e.prize[0]:0,h:!!e.prize}); } this.say('die',{id:e.id,x:e.x,y:e.y,m:e.k}); } }
-  state(e,u,i){ const ice=this.pr[i].ice?1.35:1; if(u.slow){ const v=Math.min(.75,u.slow[0]*ice)*(e.boss?.5:1); if(v>=e.slow||e.st<=0) e.slow=v; e.st=u.slow[1]; } if(u.stun&&this.R()<u.stun[0]*(e.boss?.35:1)) e.stun=Math.max(e.stun,u.stun[1]*(e.boss?.5:1)); if(u.soft){ e.soft=Math.min(60,Math.max(e.sf>0?e.soft:0,0)+u.soft[0]*.5); e.sf=u.soft[1]; } if(u.burn){ e.burn=Math.max(e.burn,u.dmg*u.burn[0]); e.bt=u.burn[1]; } }
+  bet(t){ const [g,c,p]=BET[t]; if(this.gas<c) return 'gas'; if(this.spot()<0) return 'full'; this.gas-=c; if(this.R()<p){ const k=this.any(g); this.give(k); this.say('bet',{ok:1,t,g,u:k}); return k; } this.say('bet',{ok:0,t,g}); return null; }
+  // 광물 100 → 가스 40~120
+  pump(){ if(this.gold<GASCOST) return false; this.gold-=GASCOST; const g=(4+(this.R()*9|0))*10; this.gas+=g; this.say('gas',{g}); return g; }
+  upg(t){ const c=upCost(this.up[t]); if(this.gas<c) return false; this.gas-=c; this.up[t]++; this.say('up',{t}); return true; }
+  mission(t,hp){ if(this.bc[t]>0) return false; const b=MISSION[t]; this.bc[t]=b[5]; this.spawn(b[1],hp*b[2],8+t*6,1); this.mobs.at(-1).ms=t+1; this.say('ms',{t,s:0}); return true; }
+  pairs(){ const o=this.cells.map(()=>({})),L=[]; for(let i=0;i<N;i++) for(let j=i+1;j<N;j++){ if(!this.cells[i]||!this.cells[j]||!near(i,j)) continue; const x=UNITS[this.cells[i].k].a,y=UNITS[this.cells[j].k].a; for(const p of PAIR) if(p.a.includes(x)&&p.b.includes(y)||p.a.includes(y)&&p.b.includes(x)){ o[i][p.k]=o[j][p.k]=1; L.push([i,j,p.k]); } } this.pr=o; this.pl=L; return L; }
+  spawn(k,hp,df,boss){ const m=MOBS[k]; this.mobs.push({id:this.id++,k,hp:hp*(m.hp||1),max:hp*(m.hp||1),df:(df||0)+(m.df||0)*this.D.df,sp:1.5*(m.sp||.68),s:this.R()*.3,o:(this.R()-.5)*.5,slow:0,st:0,stun:0,soft:0,sf:0,burn:0,bt:0,boss,x:TURN[0][0],y:TURN[0][1],f:0}); }
+  // 피해 주기. src=때린 칸 (머리 위에 뜨는 누적 피해)
+  hurt(e,d,u,crit,src){ if(e.hp<=0) return; const df=Math.max(-40,e.df-(e.sf>0?e.soft:0)); d*=df>=0?100/(100+df):1+(-df)/100; if(u.exec&&!e.boss&&e.hp<e.max*u.exec) d=e.hp; if(src) src.dm+=Math.min(d,e.hp); e.hp-=d; e.f=.12; this.say('hit',{id:e.id,x:e.x,y:e.y,d,c:crit,u:u.k}); if(e.hp>0) return; this.kills++; const M=e.ms&&MISSION[e.ms-1]; this.frac=(this.frac||0)+(e.boss?0:1.15)+(M?M[3]:e.boss?90:0); const w=this.frac|0; this.frac-=w; this.gold+=w; const b=M?M[4]:e.boss>1?60+e.boss*15:e.boss?30:0; this.gas+=b; if(M) this.say('ms',{t:e.ms-1,s:1,x:e.x,y:e.y}); else if(e.boss) this.say('bosskill',{x:e.x,y:e.y,b,g:90,big:e.boss>1}); this.say('die',{id:e.id,x:e.x,y:e.y,m:e.k,boss:e.boss}); }
+  state(e,u,i){ const ice=this.pr[i].ice?1.35:1; if(u.slow){ const v=Math.min(.75,u.slow[0]*ice)*(e.boss?.5:1); if(v>=e.slow||e.st<=0) e.slow=v; e.st=u.slow[1]; } if(u.stun&&this.R()<u.stun[0]*(e.boss?.35:1)) e.stun=Math.max(e.stun,u.stun[1]*(e.boss?.5:1)); if(u.soft){ e.soft=Math.min(60,Math.max(e.sf>0?e.soft:0,0)+u.soft[0]*.5); e.sf=u.soft[1]; } if(u.burn){ e.burn=Math.max(e.burn,u.dmg*u.burn[0]); e.bt=u.burn[1]; e.bs=this.cells[i]; } }
   power(u,i){ const p=this.pr[i]; let d=u.dmg*(1+UPW*this.up[u.t])*(1+.05*(this.lv[u.a]||0)); if(p.pup&&(u.a==='kumi'||u.a==='bodri')) d*=1.4; if(this.bull>0) d*=1.6; return d*this.buff[i]; }
-  // 한 순간 진행
+  reach(i){ return UNITS[this.cells[i].k].r*RR+(this.pr?.[i]?.high?.7:0); }
   step(dt){
-    this.t+=dt; this.bc=this.bc.map(v=>Math.max(0,v-dt)); this.bull=Math.max(0,this.bull-dt); if(!this.pr||this.dirty!==this.sig()){ this.dirty=this.sig(); this.pairs(); }
-    this.buff=this.cells.map(()=>1); this.cells.forEach((c,i)=>{ const u=c&&UNITS[c.k]; if(u&&u.buff){ const [x,y]=cell(i); this.cells.forEach((q,j)=>{ if(q&&j!==i){ const [a,b]=cell(j); if(Math.hypot(a-x,b-y)<=u.buff[1]) this.buff[j]=Math.max(this.buff[j],1+u.buff[0]); } }); } });
+    this.t+=dt; this.bc=this.bc.map(v=>Math.max(0,v-dt)); this.bull=Math.max(0,this.bull-dt); const sg=this.sig(); if(!this.pr||this.dirty!==sg){ this.dirty=sg; this.pairs(); this.buff=this.cells.map(()=>1); this.cells.forEach((c,i)=>{ const u=c&&UNITS[c.k]; if(u&&u.buff){ const [x,y]=cell(i); this.cells.forEach((q,j)=>{ if(q&&j!==i){ const [a,b]=cell(j); if(Math.hypot(a-x,b-y)<=u.buff[1]*1.25) this.buff[j]=Math.max(this.buff[j],1+u.buff[0]); } }); } }); }
     this.pt-=dt; if(this.pt<=0){ this.pt=8; for(const [i,,k] of this.pl) if(k==='trade'){ this.gold+=6; this.say('trade',{i}); } }
-    for(const e of this.mobs){ e.f=Math.max(0,e.f-dt); if(e.sf>0) e.sf-=dt; if(e.bt>0){ e.bt-=dt; e.tk=(e.tk||0)-dt; if(e.tk<=0){ e.tk=.5; this.hurt(e,e.burn*.5,UNITS['kumi.4']); } } if(e.st>0) e.st-=dt; if(e.stun>0) e.stun-=dt; else e.s+=e.sp*(e.st>0?1-e.slow:1)*dt; const p=at(e.s),q=at(e.s+.05),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1; e.x=p[0]-dy/l*e.o; e.y=p[1]+dx/l*e.o; }
-    this.cells.forEach((c,i)=>{ if(!c) return; const u=UNITS[c.k],[x,y]=cell(i),p=this.pr[i],R=u.r+(p.high?.6:0); if(u.gold){ c.gt+=dt; if(c.gt>=u.gold[0]){ c.gt=0; this.gold+=u.gold[1]*c.n; this.say('gold',{i,g:u.gold[1]*c.n}); } }
-      const spd=(p.foe?1.15:1)*(1+c.ramp); if(u.skill){ c.sk-=dt; if(c.sk<=0&&this.mobs.some(e=>e.hp>0)){ c.sk=u.skill[1]; this.skill(u,i,x,y); } }
-      for(let j=0;j<c.n;j++){ c.cd[j]-=dt*spd; if(c.cd[j]>0) continue; let t=null,best=-1e9; for(const e of this.mobs) if(e.hp>0){ const d=Math.hypot(e.x-x,e.y-y); if(d<=R){ const v=(e.boss?50:0)+e.s-(e.stun>0?.5:0); if(v>best){ best=v; t=e; } } } if(!t){ c.cd[j]=.06; continue; } c.cd[j]=u.cd*(.94+this.R()*.12); if(u.ramp) c.ramp=Math.min(u.ramp[1],c.ramp+u.ramp[0]); this.attack(u,i,j,x,y,t); } });
+    for(const e of this.mobs){ e.f=Math.max(0,e.f-dt); if(e.sf>0) e.sf-=dt; if(e.bt>0){ e.bt-=dt; e.tk=(e.tk||0)-dt; if(e.tk<=0){ e.tk=.5; this.hurt(e,e.burn*.5,UNITS['kumi.4'],false,e.bs); } } if(e.st>0) e.st-=dt; if(e.stun>0) e.stun-=dt; else e.s+=e.sp*(e.st>0?1-e.slow:1)*dt; const p=at(e.s),q=at(e.s+.05),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1; e.x=p[0]-dy/l*e.o; e.y=p[1]+dx/l*e.o; if(dx) e.fl=dx<-.01?-1:dx>.01?1:e.fl;
+      if(e.s>=LEN-.05&&e.hp>0){ const n=e.boss>1?10:1; e.hp=0; e.out=1; this.life=Math.max(0,this.life-n); this.leak++; this.say('leak',{n,m:e.k,ms:e.ms}); if(e.ms) this.say('ms',{t:e.ms-1,s:2}); } }
+    this.cells.forEach((c,i)=>{ if(!c) return; const u=UNITS[c.k],[x,y]=cell(i),R=this.reach(i); if(u.gold){ c.gt+=dt; if(c.gt>=u.gold[0]){ c.gt=0; this.gold+=u.gold[1]; this.say('gold',{i,g:u.gold[1]}); } }
+      if(u.skill){ c.sk-=dt; if(c.sk<=0&&this.mobs.some(e=>e.hp>0)){ c.sk=u.skill[1]; this.skill(u,i,x,y); } }
+      c.cd-=dt*(this.pr[i].foe?1.15:1)*(1+c.ramp); if(c.cd>0) return; let t=null,best=-1e9; for(const e of this.mobs) if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<=R){ const v=(e.boss?50:0)+e.s-(e.stun>0?.5:0); if(v>best){ best=v; t=e; } } if(!t){ c.cd=.06; return; } c.cd=u.cd*(.94+this.R()*.12); if(u.ramp) c.ramp=Math.min(u.ramp[1],c.ramp+u.ramp[0]); this.attack(u,i,x,y,t,R); });
     if(this.mobs.some(e=>e.hp<=0)) this.mobs=this.mobs.filter(e=>e.hp>0);
   }
   sig(){ let s=''; for(const c of this.cells) s+=c?c.k+',':'-'; return s; }
-  attack(u,i,j,x,y,t){ let d=this.power(u,i),cr=false; const cp=u.crit?u.crit[0]:0; if(cp&&this.R()<cp){ d*=u.crit?u.crit[1]:2; cr=true; } this.say('atk',{i,j,u:u.k,x:t.x,y:t.y,id:t.id,c:cr}); const L=[]; if(u.kind==='one') L.push([t,1]); else if(u.kind==='area'){ for(const e of this.mobs) if(e.hp>0&&Math.hypot(e.x-t.x,e.y-t.y)<=u.rad) L.push([e,e===t?1:.7]); } else if(u.kind==='line'){ const a=t.x-x,b=t.y-y,l=Math.hypot(a,b)||1,R=u.r; for(const e of this.mobs) if(e.hp>0){ const p=((e.x-x)*a+(e.y-y)*b)/l,q=Math.abs((e.x-x)*b-(e.y-y)*a)/l; if(p>-.2&&p<R+.5&&q<u.w) L.push([e,1]); } } else if(u.kind==='chain'){ let f=t,k=1; const S=new Set(); for(let n=0;n<u.hop&&f;n++){ L.push([f,k]); S.add(f); k*=.88; let b=null,bd=2; for(const e of this.mobs) if(e.hp>0&&!S.has(e)){ const q=Math.hypot(e.x-f.x,e.y-f.y); if(q<bd){ bd=q; b=e; } } f=b; } this.say('chain',{i,p:L.map(q=>[q[0].x,q[0].y])}); } for(const [e,k] of L){ this.state(e,u,i); this.hurt(e,d*k,u,cr); } }
+  attack(u,i,x,y,t,R){ let d=this.power(u,i),cr=false; if(u.crit&&this.R()<u.crit[0]){ d*=u.crit[1]; cr=true; } const c=this.cells[i]; this.say('atk',{i,u:u.k,x:t.x,y:t.y,id:t.id,c:cr}); const L=[]; if(u.kind==='one') L.push([t,1]); else if(u.kind==='area'){ for(const e of this.mobs) if(e.hp>0&&Math.hypot(e.x-t.x,e.y-t.y)<=u.rad*RR) L.push([e,e===t?1:.7]); } else if(u.kind==='line'){ const a=t.x-x,b=t.y-y,l=Math.hypot(a,b)||1; for(const e of this.mobs) if(e.hp>0){ const p=((e.x-x)*a+(e.y-y)*b)/l,q=Math.abs((e.x-x)*b-(e.y-y)*a)/l; if(p>-.2&&p<R+.5&&q<u.w) L.push([e,1]); } } else if(u.kind==='chain'){ let f=t,k=1; const S=new Set(); for(let n=0;n<u.hop&&f;n++){ L.push([f,k]); S.add(f); k*=.88; let b=null,bd=2.3; for(const e of this.mobs) if(e.hp>0&&!S.has(e)){ const q=Math.hypot(e.x-f.x,e.y-f.y); if(q<bd){ bd=q; b=e; } } f=b; } this.say('chain',{i,u:u.k,p:L.map(q=>[q[0].x,q[0].y])}); } for(const [e,k] of L){ this.state(e,u,i); this.hurt(e,d*k,u,cr,c); } }
   // 신화 필살기
-  skill(u,i,x,y){ const d=this.power(u,i),A=this.mobs.filter(e=>e.hp>0),k=u.skill[0]; this.say('skill',{i,u:u.k,s:k,n:u.skill[2]}); const all=(m,f)=>A.forEach(e=>{ f&&f(e); if(m) this.hurt(e,d*m,u); }),top=A.reduce((a,b)=>!a||(b.boss?1e9:0)+b.hp>(a.boss?1e9:0)+a.hp?b:a,null);
-    if(k==='sweep') all(2.2); else if(k==='freeze') all(1.2,e=>e.stun=Math.max(e.stun,e.boss?1:2.4)); else if(k==='sell'){ const L=A.filter(e=>!e.boss).sort((a,b)=>b.hp-a.hp).slice(0,3); L.forEach(e=>{ this.gold+=4; this.hurt(e,Math.max(d*6,e.hp*.6+d*2),u); }); if(!L.length&&top) this.hurt(top,d*5,u); } else if(k==='hell') all(1.6,e=>{ e.burn=Math.max(e.burn,d*.5); e.bt=4; }); else if(k==='rocket'){ if(top){ const p=[top.x,top.y]; this.say('boom',{x:p[0],y:p[1]}); A.forEach(e=>{ if(Math.hypot(e.x-p[0],e.y-p[1])<2.2) this.hurt(e,d*(e===top?5:2.6),u); }); } } else if(k==='type'){ for(let n=0;n<14;n++){ const e=A[this.R()*A.length|0]; if(e&&e.hp>0) this.hurt(e,d*1.8,u,true); } } else if(k==='crane'){ if(top){ top.stun=Math.max(top.stun,top.boss?2:3); this.hurt(top,d*7,u,true); this.say('boom',{x:top.x,y:top.y}); } } else if(k==='flush') all(1.8,e=>{ if(!e.boss) e.s-=2.2; else e.s-=.8; }); else if(k==='fear'){ for(let n=0;n<8;n++) if(top&&top.hp>0) this.hurt(top,d*1.5,u,true); } else if(k==='bull'){ this.bull=5; } }
+  skill(u,i,x,y){ const d=this.power(u,i),c=this.cells[i],A=this.mobs.filter(e=>e.hp>0),k=u.skill[0]; this.say('skill',{i,u:u.k,s:k,n:u.skill[2]}); const H=(e,v,cr)=>this.hurt(e,v,u,cr,c),all=(m,f)=>A.forEach(e=>{ f&&f(e); if(m) H(e,d*m); }),top=A.reduce((a,b)=>!a||(b.boss?1e9:0)+b.hp>(a.boss?1e9:0)+a.hp?b:a,null);
+    if(k==='sweep') all(2.2); else if(k==='freeze') all(1.2,e=>e.stun=Math.max(e.stun,e.boss?1:2.4)); else if(k==='sell'){ const L=A.filter(e=>!e.boss).sort((a,b)=>b.hp-a.hp).slice(0,3); L.forEach(e=>{ this.gold+=4; H(e,Math.max(d*6,e.hp*.6+d*2)); }); if(!L.length&&top) H(top,d*5); } else if(k==='hell') all(1.6,e=>{ e.burn=Math.max(e.burn,d*.5); e.bt=4; e.bs=c; }); else if(k==='rocket'){ if(top){ const p=[top.x,top.y]; this.say('boom',{x:p[0],y:p[1]}); A.forEach(e=>{ if(Math.hypot(e.x-p[0],e.y-p[1])<2.6) H(e,d*(e===top?5:2.6)); }); } } else if(k==='type'){ for(let n=0;n<14;n++){ const e=A[this.R()*A.length|0]; if(e&&e.hp>0) H(e,d*1.8,true); } } else if(k==='crane'){ if(top){ top.stun=Math.max(top.stun,top.boss?2:3); H(top,d*7,true); this.say('boom',{x:top.x,y:top.y}); } } else if(k==='flush') all(1.8,e=>{ e.s=Math.max(0,e.s-(e.boss?1:3)); }); else if(k==='fear'){ for(let n=0;n<8;n++) if(top&&top.hp>0) H(top,d*1.5,true); } else if(k==='bull') this.bull=5; }
 }
 const POOL=['cuke','soap','clip','alarm','pill','brush','dryer','cone','leash','scale'],BO=['b_vac','b_bath','b_syr','b_vet','b_vac'];
-// 전체 진행: 판 넘기기와 지는 조건. sides=[나, 짝꿍]
+// 전체 진행: 판 넘기기와 지는 조건 (목숨이 다하면 끝)
 export class Match{
-  constructor(diff,sides,seed=1){ this.D=diff; this.S=sides; this.R=rng(seed^0x5bd1); this.w=0; this.t=3; this.q=[]; this.over=null; this.ev=[]; }
-  get count(){ return this.S.reduce((a,s)=>a+(s.far??s.mobs.length),0); }
-  hp(w){ return 70*this.D.hp*Math.pow(this.D.g,w-1)*(1+.055*(w-1)); }
+  constructor(diff,side,seed=1){ this.D=diff; this.s=side; this.R=rng(seed^0x5bd1); this.w=0; this.t=12; this.q=[]; this.over=null; this.ev=[]; }
+  hp(w){ return 62*this.D.hp*Math.pow(this.D.g,w-1)*(1+.055*(w-1)); }
   boss(w){ return w%10===0; }
-  start(w){ this.w=w; const b=this.boss(w); this.t=b?BOSS:ROUND; const df=Math.max(0,(w-8)*1.1*this.D.df),h=this.hp(w); this.q=[]; if(b){ this.q.push([.5,BO[(w/10-1)%5],h*(8.5+w*.42),df+10,2+(w/10|0)]); } else { const k=POOL[Math.min(POOL.length-1,(w-1)%10)],n=20; for(let i=0;i<n;i++) this.q.push([.3+i*.58,k,h,df,0]); if(w>5&&w%5===0) this.q.push([6,POOL[this.R()*10|0],h*9,df+6,1]); } for(const s of this.S) if(s.far==null||s.live){ s.gold+=34+w*1.6|0; if(w%5===1&&w>1) s.bone+=1; } this.qt=0; this.ev.push({k:'wave',w,b,m:b?this.q[0][1]:this.q[0][1]}); }
+  start(w){ this.w=w; const b=this.boss(w),s=this.s; this.t=b?BOSS:ROUND; const df=Math.max(0,(w-8)*1.1*this.D.df),h=this.hp(w); if(b) this.q.push([.5,BO[(w/10-1)%5],h*(9+w*.45),df+10,2+(w/10|0)]); else { const k=POOL[(w-1)%10]; for(let i=0;i<20;i++) this.q.push([.3+i*.6,k,h,df,0]); if(w>5&&w%5===0) this.q.push([6,POOL[this.R()*10|0],h*9,df+6,1]); } if(w>1){ s.gold+=34+w*1.6|0; s.gas+=10+(w>>1); } this.ev.push({k:'wave',w,b,m:this.q.at(b?-1:0)[1]}); }
+  // 기다리지 않고 다음 판 부르기: 남은 초만큼 광물
+  get can(){ return !this.over&&!this.q.length&&this.w<this.D.w&&this.t>1&&!this.s.mobs.some(e=>e.boss>1); }
+  rush(){ if(!this.can) return 0; const g=Math.ceil(this.t*(this.w?1:.5)); this.s.gold+=g; this.t=0; return g; }
   step(dt){
-    if(this.over||this.pause) return; this.t-=dt; this.qt=(this.qt||0)+dt; while(this.q.length&&this.q[0][0]<=this.qt){ const [,k,h,df,b]=this.q.shift(); for(const s of this.S) if(s.far==null) s.spawn(k,h,df,b); } for(const s of this.S) if(s.far==null) s.step(dt);
-    if(this.count>=CAP){ this.over='crowd'; return; } const bw=this.w&&this.boss(this.w); if(bw&&this.t<=0&&this.S.some(s=>s.far==null&&s.mobs.some(e=>e.boss>1))){ this.over='boss'; return; }
-    if(this.guest) return; const clear=bw&&!this.q.length&&!this.S.some(s=>s.far!=null?s.farBoss:s.mobs.some(e=>e.boss>1)); if(this.t<=0||clear&&this.t<BOSS-3&&this.t>3&&!(this.t=Math.min(this.t,3))){ if(this.t>0) return; if(this.w>=this.D.w&&!this.endless){ this.over='win'; return; } this.start(this.w+1); }
-  }
+    if(this.over||this.pause) return; this.t-=dt; for(const q of this.q) q[0]-=dt; while(this.q.length&&this.q[0][0]<=0){ const [,k,h,df,b]=this.q.shift(); this.s.spawn(k,h,df,b); } if(this.q.length>1&&this.q.at(-1)[0]<this.q[0][0]) this.q.sort((a,b)=>a[0]-b[0]); this.s.step(dt);
+    if(this.s.life<=0){ this.over='life'; return; } if(this.w>=this.D.w){ if(!this.q.length&&!this.s.mobs.length) this.over='win'; return; }
+    if(this.w&&this.boss(this.w)&&!this.q.length&&!this.s.mobs.some(e=>e.boss>1)&&this.t>4) this.t=4; if(this.t<=0) this.start(this.w+1); }
 }
 // 대신 두는 로봇. skill 0~1: 낮으면 멍청하게 둠
 export class Brain{
   constructor(side,skill=1,seed=7){ this.s=side; this.k=skill; this.R=rng(seed); this.t=0; }
-  step(dt,w,hp=0){ this.t-=dt; if(this.t>0) return; const s=this.s,k=this.k; this.t=.35+(1-k)*1.6*this.R(); const C=s.cells.map((c,i)=>c&&[i,UNITS[c.k]]).filter(Boolean),free=s.cells.length-C.length;
+  step(dt,w,hp=0){ this.t-=dt; if(this.t>0) return; const s=this.s,k=this.k; this.t=.35+(1-k)*1.6*this.R(); const C=s.cells.map((c,i)=>c&&[i,UNITS[c.k]]).filter(Boolean),free=N-C.length;
     if(this.R()<.4+.6*k&&s.one()) return; if(free<3){ const u=C.filter(([,u])=>u.g===TOP-1); if(u.length>1&&s.merge(u[0][0],u[1][0])) return; const v=C.filter(([,u])=>u.g<2).sort((a,b)=>a[1].g-b[1].g)[0]; if(v&&free<1){ s.sell(v[0]); return; } }
     const u4=C.filter(([,u])=>u.g===TOP-1); if(u4.length>2&&this.R()<.3*k){ s.merge(u4[0][0],u4[1][0]); return; }
-    const T=[0,0,0]; let P=0; for(const [,u] of C){ const v=u.dmg/u.cd; T[u.t]+=v; P+=v; } const m=T.indexOf(Math.max(...T)); if(hp&&w>4&&this.R()<.25*k) for(let t=2;t>=0;t--) if(s.bc[t]<=0&&P*(1+UPW*s.up[m])*9>hp*BOUNTY[t][2]&&s.mobs.length<45){ s.hunt(t,hp); return; }
-    if(s.bone>=2&&free>1){ s.bet(w>12?2:1); return; } if(w>4&&s.up[m]<w/2.2&&C.length>7&&s.gold>upCost(s.up[m])&&this.R()<.3+.6*k&&s.upg(m)) return; if(free&&s.gold>=COST) s.summon(); }
+    const T=[0,0,0]; let P=0; for(const [,u] of C){ const v=u.dmg/u.cd; T[u.t]+=v; P+=v; } const m=T.indexOf(Math.max(...T)); if(hp&&w>2&&this.R()<.25*k) for(let t=2;t>=0;t--) if(s.bc[t]<=0&&P*(1+UPW*s.up[m])*5>hp*MISSION[t][2]&&s.mobs.length<30){ s.mission(t,hp); return; }
+    const want=w>4&&s.up[m]<w/2.2; if(want&&s.gas>=upCost(s.up[m])&&this.R()<.3+.6*k&&s.upg(m)) return; if(!want&&free>1&&s.gas>=(w>12?90:45)){ s.bet(w>12?2:1); return; } if(want&&C.length>10&&s.gold>=GASCOST+30&&this.R()<.4*k){ s.pump(); return; } if(free&&s.gold>=COST) s.summon(); }
 }
