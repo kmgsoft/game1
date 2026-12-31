@@ -1,6 +1,6 @@
 // 효과음: 녹음된 타격음과 악기 소리를 미리 읽어 두고 바로 재생. 소리가 안 되는 기기에서는 조용히 넘어감
 import {music,mute} from './music.js';
-const HITS={slash:3,hit:4,crit:2,kill:2,clang:2,paw:4,bug:2,beast:2,bone:2,man:2,bot:2,ooze:2,gun:2,zap:2,yelp:2,ow:3,bark:2}, FILES=[...Object.entries(HITS).flatMap(([k,n])=>Array.from({length:n},(_,i)=>k+i+'.wav')),'hurt.wav','steal.wav',...['level','flip','pick','rare','legend','stage','clear','fail','gold','bossin','drop'].map(k=>k+'.mp3')];
+const HITS={slash:3,hit:4,crit:2,kill:2,clang:2,paw:4,bug:2,beast:2,bone:2,man:2,bot:2,ooze:2,gun:2,zap:2,yelp:2,ow:3,bark:2,tick:3}, FILES=[...Object.entries(HITS).flatMap(([k,n])=>Array.from({length:n},(_,i)=>k+i+'.wav')),'hurt.wav','steal.wav',...['level','flip','pick','rare','legend','stage','clear','fail','gold','bossin','drop'].map(k=>k+'.mp3')];
 let ctx=null, bus=null, on=true, mode=0; const bank=new Map(), last={};
 // 화면을 처음 만졌을 때 소리를 켬 (브라우저 규칙)
 export function unlock(){
@@ -20,7 +20,7 @@ const s=ctx.createBufferSource(), g=ctx.createGain(); s.buffer=b; s.playbackRate
 }
 // 동물마다 다른 휘두르는 소리와 맞는 소리 (같은 녹음을 빠르기만 바꿔 씀)
 const SWING={bodri:[.38,1.05],cat:[.32,1.35],eagle:[.5,.8],tiger:[.5,.7],lion:[0,1],giraffe:[.5,.55],penguin:[.3,.9],panda:[.45,.65],elephant:[.25,.5]}, STRIKE={eagle:['crit',.8,.8],lion:['hurt',.8,.42],tiger:['kill',.5,.8],giraffe:['kill',.55,.62],penguin:['clang',.35,1.6],panda:['kill',.8,.9],elephant:['steal',.35,1.5]};
-export const sfx={swing:id=>{ const [v,r]=SWING[id]||[.38,1]; if(v) play('slash',v,.045,.1,r); },strike:id=>{ const s=STRIKE[id]; if(s) play(s[0],s[1],.09,.06,s[2]); },boom:()=>play('kill',1,.08,.06,.42),bark:()=>play('bark',1,.15,.05),step:()=>play('paw',.13,.10,.08),whoosh:()=>play('slash',.5,.05,.08,.55),punch:()=>play('kill',.95,.05,.08,.62),slash:()=>play('slash',.38,.04,.12),hit:()=>play('hit',.66,.034,.16),crit:()=>play('crit',.95,.05,.08),clang:()=>play('clang',.42,.12,.08),kill:()=>play('kill',.70,.08,.12),// 내가 맞음: 찰싹 소리는 맞을 때마다, 깨갱은 아플 때 가끔. big=체력의 몇 할이 깎였나
+export const sfx={swing:id=>{ const [v,r]=SWING[id]||[.38,1]; if(v) play('slash',v,.045,.1,r); },strike:id=>{ const s=STRIKE[id]; if(s) play(s[0],s[1],.09,.06,s[2]); },boom:()=>play('kill',1,.08,.06,.42),bark:()=>play('bark',1,.15,.05),ticks:()=>play('tick',1,1,.03),suck:()=>play('steal',.6,.12,.15,1.5),squish:()=>play('bug',.6,.05,.15,1.2),step:()=>play('paw',.13,.10,.08),whoosh:()=>play('slash',.5,.05,.08,.55),punch:()=>play('kill',.95,.05,.08,.62),slash:()=>play('slash',.38,.04,.12),hit:()=>play('hit',.66,.034,.16),crit:()=>play('crit',.95,.05,.08),clang:()=>play('clang',.42,.12,.08),kill:()=>play('kill',.70,.08,.12),// 내가 맞음: 찰싹 소리는 맞을 때마다, 깨갱은 아플 때 가끔. big=체력의 몇 할이 깎였나
 hurt:(big=0)=>{ play('ow',Math.min(1,.72+big*2),.12,.08); play('hurt',.5,.22,.08); if(big>.06) play('yelp',.55,1.5,.07); },
 // 몹이 덤빔: 갈래마다 다른 소리, 보스는 크고 낮게
 foe:(k,boss)=>play(k,boss?.75:.42,boss?.12:.09,.10,boss?.62:1),shot:(k,big)=>play(k,big?.7:.36,.08,.08,big?.6:1),steal:()=>play('steal',1),uniq:()=>{ play('crit',1,.12,.05); play('steal',.7,.2,.1); },bolt:()=>play('crit',.8,.12,.2),

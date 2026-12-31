@@ -1,5 +1,6 @@
 // 직접 쓰는 스킬 여섯 가지. 쿨타임이 차면 버튼으로 쓰고(use), 자동으로 해 두면 쓸 만한 때 알아서 씀(want). 한 판에 네 종류까지만 배움
 export const MAX_HAND=4;
+import {tick} from './tick.js';
 const TAU=Math.PI*2, lift=n=>1+.06*(n-1);
 // cd=단계별 쿨타임(초), len=이어지는 시간(초), r=닿는 거리
 export const HAND={
@@ -20,15 +21,15 @@ const prey=g=>around(g,HAND.fang.r()).sort((a,b)=>(!!b.boss-!!a.boss)||(!!b.elit
 // 자동일 때 지금 쓸 만한지
 const want=(g,k)=>{ const low=g.hp/g.max; switch(k){
 case 'fang': return !!prey(g); case 'spin':{ const L=around(g,HAND.spin.r(g.has('spin'))*g.area); return L.length>2||L.some(m=>m.boss||m.elite); }
-case 'curl': return around(g,140).length>(low<.6?0:4); case 'cure': return g.sick; case 'heal': return low<.62;
+case 'curl': return around(g,140).length>(low<.6?0:4); case 'cure': return g.sick||tick.on(g)>2; case 'heal': return low<.62;
 case 'bark':{ const n=around(g,HAND.bark.r(g.has('bark'))*g.area).length; return n>2||n>0&&low<.5; } } };
 const DO={
 // 앞으로 확 달려들어 한 놈을 크게 물고 휘두름. 둘레의 놈들도 절반 맞음
-fang(g){ const m=prey(g); if(!m) return false; const bite=()=>{ if(g.over||m.hp<=0) return; const [v,crit]=blow(g,m,HAND.fang.k(g.has('fang'))*((m.boss||m.elite)&&g.perk('fang')?1.3:1)), dx=m.x-g.x, dy=m.y-g.y, l=Math.hypot(dx,dy)||1; g.shove(dx/l,dy/l,Math.max(0,l-m.r-46)*6); g.say('hand',{k:'fang',x:m.x,y:m.y,r:m.r,id:m.id}); if(g.perk('fang',2)) m.stun=Math.max(m.stun||0,m.boss?.15:.6); if(g.wake('fang',2)){ m.bleed=3; m.bl=Math.max(1,Math.round(v*.04)); m.mark=g.t+4; } g.harm(m,v,{crit,k:'fang',el:'phys',big:true}); for(const q of g.mobs) if(q!==m&&q.hp>0&&Math.hypot(q.x-m.x,q.y-m.y)-q.r*.6<HAND.fang.wide*g.area){ const a=q.x-m.x, b=q.y-m.y, h=Math.hypot(a,b)||1; if(!q.boss&&!q.dare){ q.kx+=a/h*240; q.ky+=b/h*240; } g.harm(q,Math.max(1,Math.round(v*HAND.fang.rest)),{k:'fang',el:'phys'}); } if(m.hp<=0&&!m.boss&&g.perk('fang',3)) g.cd.fang*=.5; }; bite(); return true; },
+fang(g){ const m=prey(g); if(!m) return false; const bite=()=>{ if(g.over||m.hp<=0) return; const [v,crit]=blow(g,m,HAND.fang.k(g.has('fang'))*((m.boss||m.elite)&&g.perk('fang')?1.3:1)), dx=m.x-g.x, dy=m.y-g.y, l=Math.hypot(dx,dy)||1; g.shove(dx/l,dy/l,Math.max(0,l-m.r-46)*6); g.say('hand',{k:'fang',x:m.x,y:m.y,r:m.r,id:m.id}); if(g.perk('fang',2)) m.stun=Math.max(m.stun||0,m.boss?.15:.6); if(g.wake('fang',2)){ m.bleed=3; m.bl=Math.max(1,Math.round(v*.04)); m.mark=g.t+4; } g.harm(m,v,{crit,k:'fang',el:'phys',big:true}); for(const q of g.mobs) if(q!==m&&q.hp>0&&Math.hypot(q.x-m.x,q.y-m.y)-q.r*.6<HAND.fang.wide*g.area){ const a=q.x-m.x, b=q.y-m.y, h=Math.hypot(a,b)||1; if(!q.boss&&!q.dare){ q.kx+=a/h*240; q.ky+=b/h*240; } g.harm(q,Math.max(1,Math.round(v*HAND.fang.rest)),{k:'fang',el:'phys'}); } tick.blast(g,m.x,m.y,HAND.fang.wide*g.area); if(m.hp<=0&&!m.boss&&g.perk('fang',3)) g.cd.fang*=.5; }; bite(); return true; },
 spin(g){ g.spinT=HAND.spin.len()+(g.perk('spin',2)?.5:0); g.spinK=0; g.say('hand',{k:'spin',r:HAND.spin.r(g.has('spin'))*g.area,s:g.spinT}); return true; },
 curl(g){ g.curlT=HAND.curl.len(); g.say('hand',{k:'curl',s:g.curlT}); return true; },
-// 걸린 것을 다 털어 내고 잠깐 아무것도 안 걸림. 털고 나면 몸이 가벼워짐
-cure(g){ g.pois=g.curse=g.hex=g.burnMe=g.mud=0; const s=HAND.cure.len()+(g.perk('cure',2)?1:0); g.clear=g.t+s; g.rush=Math.max(g.rush||0,s); g.say('hand',{k:'cure',r:150,s}); if(g.perk('cure')) g.heal(Math.round(g.max*.03)); if(g.wake('cure')) for(const m of around(g,170)) g.chill(m,.6,2); return true; },
+// 걸린 것과 붙은 진드기를 다 털어 내고 잠깐 아무것도 안 걸림. 털고 나면 몸이 가벼워짐
+cure(g){ tick.shed(g); g.pois=g.curse=g.hex=g.burnMe=g.mud=0; const s=HAND.cure.len()+(g.perk('cure',2)?1:0); g.clear=g.t+s; g.rush=Math.max(g.rush||0,s); g.say('hand',{k:'cure',r:150,s}); if(g.perk('cure')) g.heal(Math.round(g.max*.03)); if(g.wake('cure')) for(const m of around(g,170)) g.chill(m,.6,2); return true; },
 heal(g){ if(g.hp>=g.max) return false; const n=Math.round(g.max*HAND.heal.k(g.has('heal'))*(g.perk('heal',3)&&g.hp<g.max/2?1.5:1)); g.say('hand',{k:'heal'}); g.heal(n); if(g.perk('heal')) g.cheer=Math.max(g.cheer||0,3); return true; },
 bark(g){ const n=g.has('bark'), st=g.st('bark'), D=g.sk('bark').map(v=>Math.max(1,Math.round(v*(1+.10*st)))); for(let i=0;i<(g.twin('bark')?2:1);i++) g.zones.push({k:'bark',stun:g.wake('bark')?1:0,follow:true,x:0,y:0,r:HAND.bark.r(n)*g.area,wait:i*.35,full:1,clear:g.perk('bark'),dice:D,n:Math.min(5,Math.round(st))}); return true; }};
 // 쓰기. 쿨타임이 안 찼거나 쓸 데가 없으면(물 놈이 없음, 체력이 가득) false
