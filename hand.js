@@ -3,8 +3,8 @@ export const MAX_HAND=4;
 const TAU=Math.PI*2, lift=n=>1+.06*(n-1);
 // cd=단계별 쿨타임(초), len=이어지는 시간(초), r=닿는 거리
 export const HAND={
-fang:{name:'물어뜯기',cd:n=>8-.21*(n-1),r:()=>250,k:n=>5*lift(n)},
-spin:{name:'발톱 폭풍',cd:n=>14-.28*(n-1),len:()=>2,r:n=>150*(1+.03*(n-1)),k:n=>.45*lift(n)},
+fang:{name:'물어뜯기',cd:n=>8-.21*(n-1),r:()=>250,k:n=>6.5*lift(n),wide:120,rest:.5},
+spin:{name:'발톱 폭풍',cd:n=>14-.28*(n-1),len:()=>2,r:n=>200*(1+.02*(n-1)),k:n=>.27*(1+.02*(n-1))},
 curl:{name:'웅크리기',cd:n=>16-.36*(n-1),len:()=>2},
 cure:{name:'털기',cd:n=>14-.36*(n-1),len:()=>2},
 heal:{name:'간식',cd:n=>35-.71*(n-1),k:n=>.15+.005*(n-1)},
@@ -23,8 +23,8 @@ case 'fang': return !!prey(g); case 'spin':{ const L=around(g,HAND.spin.r(g.has(
 case 'curl': return around(g,140).length>(low<.6?0:4); case 'cure': return g.sick; case 'heal': return low<.62;
 case 'bark':{ const n=around(g,HAND.bark.r(g.has('bark'))*g.area).length; return n>2||n>0&&low<.5; } } };
 const DO={
-// 앞으로 확 달려들어 한 놈을 크게 뭄
-fang(g){ const m=prey(g); if(!m) return false; const bite=()=>{ if(g.over||m.hp<=0) return; const [v,crit]=blow(g,m,HAND.fang.k(g.has('fang'))*((m.boss||m.elite)&&g.perk('fang')?1.3:1)), dx=m.x-g.x, dy=m.y-g.y, l=Math.hypot(dx,dy)||1; g.shove(dx/l,dy/l,Math.max(0,l-m.r-46)*6); g.say('hand',{k:'fang',x:m.x,y:m.y,r:m.r,id:m.id}); if(g.perk('fang',2)) m.stun=Math.max(m.stun||0,m.boss?.15:.6); if(g.wake('fang',2)){ m.bleed=3; m.bl=Math.max(1,Math.round(v*.04)); m.mark=g.t+4; } g.harm(m,v,{crit,k:'fang',el:'phys',big:true}); if(m.hp<=0&&!m.boss&&g.perk('fang',3)) g.cd.fang=0; }; bite(); return true; },
+// 앞으로 확 달려들어 한 놈을 크게 물고 휘두름. 둘레의 놈들도 절반 맞음
+fang(g){ const m=prey(g); if(!m) return false; const bite=()=>{ if(g.over||m.hp<=0) return; const [v,crit]=blow(g,m,HAND.fang.k(g.has('fang'))*((m.boss||m.elite)&&g.perk('fang')?1.3:1)), dx=m.x-g.x, dy=m.y-g.y, l=Math.hypot(dx,dy)||1; g.shove(dx/l,dy/l,Math.max(0,l-m.r-46)*6); g.say('hand',{k:'fang',x:m.x,y:m.y,r:m.r,id:m.id}); if(g.perk('fang',2)) m.stun=Math.max(m.stun||0,m.boss?.15:.6); if(g.wake('fang',2)){ m.bleed=3; m.bl=Math.max(1,Math.round(v*.04)); m.mark=g.t+4; } g.harm(m,v,{crit,k:'fang',el:'phys',big:true}); for(const q of g.mobs) if(q!==m&&q.hp>0&&Math.hypot(q.x-m.x,q.y-m.y)-q.r*.6<HAND.fang.wide*g.area){ const a=q.x-m.x, b=q.y-m.y, h=Math.hypot(a,b)||1; if(!q.boss&&!q.dare){ q.kx+=a/h*240; q.ky+=b/h*240; } g.harm(q,Math.max(1,Math.round(v*HAND.fang.rest)),{k:'fang',el:'phys'}); } if(m.hp<=0&&!m.boss&&g.perk('fang',3)) g.cd.fang*=.5; }; bite(); return true; },
 spin(g){ g.spinT=HAND.spin.len()+(g.perk('spin',2)?.5:0); g.spinK=0; g.say('hand',{k:'spin',r:HAND.spin.r(g.has('spin'))*g.area,s:g.spinT}); return true; },
 curl(g){ g.curlT=HAND.curl.len(); g.say('hand',{k:'curl',s:g.curlT}); return true; },
 // 걸린 것을 다 털어 내고 잠깐 아무것도 안 걸림. 털고 나면 몸이 가벼워짐
