@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>개판 5분 전</title>
+<html lang="ko"><head><meta charset="utf-8"><title>개판 5분 전</title><script>/* 아이폰 소리: 무음 스위치가 켜져 있어도 나게 하고, 손을 뗄 때마다 멈춘 소리를 다시 켬 (게임이 일부러 끈 소리는 그대로 둠) */
+(()=>{ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} const A=window.AudioContext||window.webkitAudioContext; if(!A) return; const L=[]; class C extends A{ constructor(...a){ super(...a); L.push(this); } suspend(){ this.off=1; return super.suspend(); } resume(){ this.off=0; return super.resume(); } } window.AudioContext=C; if(window.webkitAudioContext) window.webkitAudioContext=C;
+const go=()=>{ if(!document.hidden) for(const c of L) if(!c.off&&c.state!=='running'&&c.state!=='closed') try{ c.resume().catch(()=>{}); }catch(e){} }; for(const t of['touchend','pointerup','click','keydown']) addEventListener(t,go,{capture:true,passive:true}); window.__snd=L; })();</script>
+
 <meta name="claude:search" content="동물 타워디펜스 게임 개판 5분 전. 동물을 랜덤으로 뽑고 똑같은 둘을 합쳐 같은 종의 더 센 동물로 진화시켜, 동물이 싫어하는 물건들이 몰려오는 걸 막습니다. 세로 화면, 귀여운 3D 동물과 병맛 옷."><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#5b3a8c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="font/font.css">
 <style>
 :root{--ink:#2a1a3a;--milk:#fff8ea;--sun:#ffd23f;--hot:#ff5d5d;--mint:#35c9a5;--gr:#5b3a8c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}

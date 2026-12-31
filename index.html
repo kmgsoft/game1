@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>강아지 서바이벌</title>
+<html lang="ko"><head><meta charset="utf-8"><title>강아지 서바이벌</title><script>/* 아이폰 소리: 무음 스위치가 켜져 있어도 나게 하고, 손을 뗄 때마다 멈춘 소리를 다시 켬 (게임이 일부러 끈 소리는 그대로 둠) */
+(()=>{ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} const A=window.AudioContext||window.webkitAudioContext; if(!A) return; const L=[]; class C extends A{ constructor(...a){ super(...a); L.push(this); } suspend(){ this.off=1; return super.suspend(); } resume(){ this.off=0; return super.resume(); } } window.AudioContext=C; if(window.webkitAudioContext) window.webkitAudioContext=C;
+const go=()=>{ if(!document.hidden) for(const c of L) if(!c.off&&c.state!=='running'&&c.state!=='closed') try{ c.resume().catch(()=>{}); }catch(e){} }; for(const t of['touchend','pointerup','click','keydown']) addEventListener(t,go,{capture:true,passive:true}); window.__snd=L; })();</script>
+
 <meta name="claude:search" content="뱀파이어 서바이버류 자동 사냥 게임 시험판. 강아지 한 마리가 자동 또는 손으로 움직이며 몰려오는 몬스터를 할퀴고, 레벨이 오르면 카드 석 장 중 하나를 골라 오라와 스킬을 키운다. 장비 다섯 칸과 특수능력, 캐릭터 레벨 능력이 있다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="script" href="lib/phaser.min.js"><link rel="modulepreload" href="vsmain.js"><link rel="modulepreload" href="arena.js"><link rel="modulepreload" href="vs.js"><link rel="modulepreload" href="relic.js"><link rel="modulepreload" href="zoo.js"><link rel="modulepreload" href="gear.js"><link rel="modulepreload" href="rank.js"><link rel="modulepreload" href="ads.js"><link rel="modulepreload" href="slash.js"><link rel="modulepreload" href="land.js"><link rel="modulepreload" href="sound.js"><link rel="modulepreload" href="music.js"><link rel="modulepreload" href="worlds.js">
