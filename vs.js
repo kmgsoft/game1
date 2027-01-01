@@ -69,9 +69,9 @@ outfit({weapon:WEAPONS,armor:ARMORS,helm:HELMS,neck:NECKS,boots:BOOTS}); grade({
 export const GEAR={weapon:WEAPONS,helm:HELMS,armor:ARMORS,neck:NECKS,boots:BOOTS,ring:RINGS}, BARE={weapon:'paw',helm:'bald',armor:'none',neck:'bare',boots:'barefoot',ring:'bareleg'};
 // 반짝이는(축복) 주문서가 한 번에 올릴 수 있는 최대치. +8부터는 무조건 1씩, 그 아래에서도 +8을 건너뛰지 못함
 export const leap=(p,k)=>Math.max(1,Math.min(p<safeOf(k)?3:2,8-p));
-// 강화 확률. 반짝이는 주문서는 확률 두 배. 방어구(투구·갑옷·신발)는 +4까지 무조건, +5는 50%, 그다음부터 절반씩. 나머지는 +6까지 무조건
+// 강화 확률. 반짝이는 주문서는 확률 두 배. 방어구(투구·갑옷·신발)는 +4까지 무조건, +5는 50%, 그다음부터 절반씩. 무기는 +6까지 무조건, +7은 30%, 그다음부터 절반씩. 장신구는 +6까지 무조건
 const GUARDED={helm:1,armor:1,boots:1};
-export const MAX_PLUS=12, safeOf=k=>GUARDED[k]?4:6, odds=(p,k,bless)=>{ const s=safeOf(k), v=p>=MAX_PLUS?0:p<s?1:GUARDED[k]?.5**(p-s+1):[.38,.32,.26,.20,.15,.10][p-s]||0; return bless?Math.min(1,v*2):v; }, oddsText=(p,k,bless)=>{ const v=odds(p,k,bless)*100; return `${+v.toFixed(v<1?2:1)}%`; };
+export const MAX_PLUS=12, safeOf=k=>GUARDED[k]?4:6, odds=(p,k,bless)=>{ const s=safeOf(k), v=p>=MAX_PLUS?0:p<s?1:GUARDED[k]?.5**(p-s+1):k==='weapon'?.3*.5**(p-s):[.38,.32,.26,.20,.15,.10][p-s]||0; return bless?Math.min(1,v*2):v; }, oddsText=(p,k,bless)=>{ const v=odds(p,k,bless)*100; return `${+v.toFixed(v<1?2:1)}%`; };
 // 속성: 물리·화염·번개·냉기. 약점과 면역은 몬스터마다 (zoo.js)
 // 상태이상: 독=계속 아픔, 저주=방어력 절반에 피해 12% 더, 둔화=이동·공격속도 느려짐(마법 쓰는 몹). s=초
 export const AIL={poison:{name:'독',s:4,color:'#7ad84a'},curse:{name:'저주',s:5,color:'#c07aff'},hex:{name:'둔화',s:3,color:'#7ab8ff'}};
