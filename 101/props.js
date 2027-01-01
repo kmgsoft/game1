@@ -97,6 +97,7 @@ covered_car:['덮개 씌운 자가용',38000000,'metal',1050,26,{mov:1,ic:'#3a3f
 // 스캔 물건 하나 꺼내기. o로 그때그때 바꿈
 export const real=(id,o={})=>{ const [n,p,m,kg,c,e]=SC[id], q={...e,...o}; return {name:q.name||n,price:q.price??p,loose:!!q.loose,mov:!!q.mov,fx:q.fx,anchor:q.anchor,bonus:q.bonus,parts:scan(id,{mat:m,kg:kg*(q.k||1)**2,n:c,...q})}; };
 // ───── 번화가: 진짜 크기의 상가 건물. 기둥·바닥판·벽·창이 따로 있어서 기둥을 부수면 위층이 내려앉음
+export {b,c,s,P,L,each,pick,hb,PI,PCB,SC};
 export const house=(w,d,f,o={})=>{
 const R=[], m=o.mat||'clad', k=o.k||'#ffffff', G=3.1, H=2.75, ic='#b0a69a', fr=o.fr||'#3a3f46'; let y=0; for(let i=0;i<f;i++){ const h=i?H:G, iw=w-.6, sg=Math.max(2,Math.round(w/2.6));
 for(const x of[-1,1]) for(const z of[-1,1]) R.push(b(.3,h-.16,.3,x*(w/2-.15),y,z*(d/2-.15),i?m:'conc',i?k:'#c8c4bc',{bev:0,ic,hp:1.6}));
