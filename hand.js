@@ -19,7 +19,7 @@ const blow=(g,m,k)=>{ const [v,crit]=g.dice(g.w[m.size]); return [Math.max(1,Mat
 // 발톱 폭풍 한 대: 할퀴기에 붙는 오라 피해(불타는·얼음·번개 발톱)도 같은 비율로 붙음. 속성 폭풍을 배우면 속성은 1.4배
 const whirl=(g,m,k)=>{ const [v,crit]=blow(g,m,k), parts={phys:g.after(m,'phys',v)}, els=[], big=g.w[m.size]+g.plus*(g.w.k||1), add=(el,x)=>{ const y=g.after(m,el,x*k*g.claws*g.elem*(g.twin('spin')?1.4:1)); if(y>0){ parts[el]=y; els.push(el); } };
 if(g.twin('burn')){ const p=power2.burn(g.has('burn'),big); add('fire',p.dmg*.6); g.ignite(m,p.dot); } if(g.twin('cold')){ const p=power2.cold(g.has('cold'),big); add('cold',p.dmg*.55); g.chill(m,p.slow,1.3); } if(g.twin('volt')) add('volt',g.roll(1,Math.ceil(power2.volt(g.has('volt'),big).max*.4)));
-g.harm(m,Object.values(parts).reduce((a,b)=>a+b,0),{crit,k:'spin',els,parts}); };
+if(g.w.burn&&!els.includes('fire')) els.push('fire'); if(g.w.cold&&!els.includes('cold')) els.push('cold'); g.harm(m,Object.values(parts).reduce((a,b)=>a+b,0),{crit,k:'spin',els,parts}); };
 // 물어뜯을 놈: 대장, 정예, 성난 놈, 그다음은 체력이 많이 남은 놈
 const prey=g=>around(g,HAND.fang.r()).sort((a,b)=>(!!b.boss-!!a.boss)||(!!b.elite-!!a.elite)||(!!b.dare-!!a.dare)||b.hp-a.hp)[0];
 // 자동일 때 지금 쓸 만한지

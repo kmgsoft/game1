@@ -75,6 +75,11 @@ export const EL={phys:'물리',fire:'화염',volt:'번개',cold:'냉기'};
 const immOf=(sp,diff)=>diff?ZOO[sp].imm[diff-1]:null;
 // 이 판에 나오는 몬스터가 무엇에 약하고 무엇에 면역인지
 export const traits=n=>{ const q=where(n); return castOf(n).list.map(id=>({id,name:ZOO[id].name,weak:ZOO[id].weak,imm:immOf(id,q.diff),ac:Math.round(armorOf(id,q.diff)),say:ZOO[id].say})); };
+// 시작 창에서 보여 주는 몹 정보. 실제 판에서 만드는 함수로 처음(0초)과 끝 무렵의 놈을 하나씩 만들어 봄. 레벨은 판 순서를 1~100으로 편 것에 몸집을 더한 값
+const WAY=(id,z)=>SHOOT[id]?'멀리서 쏨':LEAP[id]?'뛰어들어 침':POUND[id]?'땅을 내려찍음':z.fly?'날아와 침':'붙어서 침';
+export const mobInfo=(n,id,gear)=>{ const z=ZOO[id], g=new Run(n,gear,1), mk=(t,lv)=>{ g.t=t; g.lv=lv; g.r=()=>.5; const m=g.add(z.size,{sp:id,d:900}); g.mobs.length=0; return m; }, a=mk(0,1), b=mk(TIME,15), f=floorOf(n), hit=m=>m.atk.map(v=>Math.max(1,Math.round(v*(1-g.P.near)*(1-g.P.tough)-(g.ac+g.P.ac)))); return {lv:(f?100+f:Math.round(1+n*98/(LEVELS-1)))+({small:0,medium:1,large:2})[z.size],hp:[a.max,b.max],atk:[a.atk[0],b.atk[1]],hurt:[hit(a)[0],hit(b)[1]],ac:Math.round(b.ac),v:Math.round(a.v),me:Math.round(g.speed),way:WAY(id,z),ail:z.ail?AIL[z.ail].name:'',res:b.res,size:({small:'작음',medium:'중간',large:'큼'})[z.size],far:!!SHOOT[id]}; };
+// 장비 점수: 이 장비들을 다 끼었을 때의 공격과 버티기. 스킬과 특수능력은 안 넣음 (공격=1초 동안 할퀴는 피해+속성, 버티기=지금 판의 몹에게 몇 대나 버티나)
+export const worth=(n,gear)=>{ const g=new Run(n,gear,1), w=g.w, avg=(w.small+w.large)*.375+g.plus*(w.k||1), crit=1+.5*Math.min(1,.06+g.P.crit+g.luck), atk=(avg*g.claws*g.might*(1+(g.S.phys||0))*crit+g.W*.55*g.elem)/g.gap*(1+.12*(g.reach*w.wide/120-1)), T=power(n).atk*5, R=Math.min(75+g.P.cap,g.res+g.P.res-CURSE[g.diff]), ac=g.ac+g.P.ac, blow=.7*Math.max(1,T-ac)+.3*Math.max(1,T*(1-R/100)-ac*.4); return {atk,def:g.max/blow*(1+(g.boot+g.P.move)*.5)*(1+(g.S.leech||0)*2)}; };
 // 몬스터 방어력: 할퀴기의 랜덤 피해에서 빠짐. 강화(+)는 고정 피해라 방어력을 무시함
 export const armorOf=(sp,diff)=>(ZOO[sp]?.hard||0)*(1+diff*.25)+diff*.5;
 // 카드. 오라도 스킬도 잠기는 것 없이 끝까지 골고루 나옴. 무기 피해 W에 비례
