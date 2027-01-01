@@ -6,7 +6,7 @@ export function bendAt(ds,v){
 let x=v[0],y=v[1],z=v[2]; for(const d of ds){ const a=[v[0]-d.p[0],v[1]-d.p[1],v[2]-d.p[2]]; let k; if(d.t){ const s=Math.abs(dot(a,d.ax)); if(s>=d.r) continue; const q=Math.cos(s/d.r*Math.PI/2); k=d.h*q*(.35+.65*q); } else{ const l=len(a); if(l>=d.r) continue; const q=l/d.r, w=Math.atan2(dot(a,d.v),dot(a,d.u)); k=d.h*((1-q*q)**2*(1+.09*Math.sin(w*5+d.s))+.07*Math.sin(w*3+d.s*2)*q*(1-q)*2.2); } x+=d.d[0]*k; y+=d.d[1]*k; z+=d.d[2]*k; } return [x,y,z];
 }
 // 찌그러진 자리 둘레만 촘촘한 세모로 나눔. 모서리마다 같은 규칙이라 틈이 안 생김
-function fine(ds,a,b,c,n,out){
+export function fine(ds,a,b,c,n,out){
 const need=(p,q)=>{ const e=sub(q,p), l=len(e); for(const d of ds){ const R=d.r*(d.t?1:1.05), h=d.t?Math.max(.03,R/5):Math.max(.014,R/4), q=d.t?Math.abs(dot(e,d.ax)):l; if(q<=h) continue; const k=Math.max(0,Math.min(1,dot(sub(d.p,p),e)/(l*l))), m=add(p,e,k); if(d.t?Math.abs(dot(sub(m,d.p),d.ax))<R:len(sub(m,d.p))<R||l>R*2.2&&len(sub(m,d.p))<R*1.6) return true; } return false; }, md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];
 if(n<=0||out.length>660){ out.push(a,b,c); return; } const A=need(a,b),B=need(b,c),C=need(c,a), k=A+B+C; if(!k){ out.push(a,b,c); return; } const x=A&&md(a,b), y=B&&md(b,c), z=C&&md(c,a), f=(p,q,r)=>fine(ds,p,q,r,n-1,out); if(k===3){ f(a,x,z); f(x,b,y); f(z,y,c); f(x,y,z); } else if(k===2){ if(!A){ f(y,c,z); f(a,b,y); f(a,y,z); } else if(!B){ f(a,x,z); f(x,b,c); f(x,c,z); } else{ f(x,b,y); f(a,x,y); f(a,y,c); } } else if(A){ f(a,x,c); f(x,b,c); } else if(B){ f(a,b,y); f(a,y,c); } else{ f(a,b,z); f(z,b,c); }
 }

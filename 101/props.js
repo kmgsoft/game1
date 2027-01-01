@@ -1,5 +1,5 @@
 // 부술 물건들. 치수는 실제 크기(미터). y는 밑면 높이
-import {box,cyl,ball,move,bound} from './cut.js'; import {pic} from './look.js'; import {chunk} from './world.js'; import {scan} from './scan.js';
+import {box,cyl,ball,move,bound} from './cut.js'; import {pic} from './look.js'; import {chunk} from './world.js'; import {scan,car} from './scan.js';
 const PI=Math.PI, one=(F,x,y,z,m,c,o)=>{ if(o.pic) F=pic(F,o.pic,o.dir); const lo=bound(F)[0][1]; F=move(F,x,y-lo,z,0,0,0); if(o.rx||o.ry||o.rz){ const [a,b]=bound(F), q=[0,1,2].map(k=>(a[k]+b[k])/2); F=move(move(F,-q[0],-q[1],-q[2]),q[0],q[1],q[2],o.rx||0,o.ry||0,o.rz||0); if(Math.abs(o.rx)===PI/2||Math.abs(o.rz)===PI/2) F=move(F,0,y-bound(F)[0][1],0); } return chunk(F,m,c,o.ic,{nc:o.nc,hp:o.hp,dn:o.dn,inn:o.inn,rt:o.rt}); };
 const b=(w,h,d,x,y,z,m='plas',c='#ccc',o={})=>one(box(w,h,d,o.bev??(o.nc||o.pic?0:Math.min(.008,Math.min(w,h,d)*.18))),x,y,z,m,c,o), c=(r1,r2,h,x,y,z,m='plas',k='#ccc',o={})=>one(cyl(r1,r2,h,o.n||12),x,y,z,m,k,o), s=(rx,ry,rz,x,y,z,m='plas',k='#ccc',o={})=>one(ball(rx,ry,rz,o.n||10,o.k||6),x,y,z,m,k,o);
 // 바닥에 그냥 서 있는 가구·기계. 세게 맞으면 밀리고, 다리가 부러지면 쓰러짐
@@ -113,3 +113,6 @@ export const pole=()=>P('전봇대',3200000,[...[0,1,2,3].map(i=>c(.15-i*.012,.1
 export const watertank=()=>P('물탱크',900000,[c(.7,.75,1.3,0,.35,0,'plas','#e8b82c',{n:16}),c(.25,.7,.2,0,1.65,0,'plas','#e8b82c',{n:16}),...[0,1,2,3].map(i=>b(.08,.35,.08,(i%2*2-1)*.45,0,(i>1?1:-1)*.45,'metal','#7a8088'))],{fx:'water'});
 // 동상 받침
 export const plinth=()=>P('창업주 동상 받침',3000000,[b(1.9,.22,1.9,0,0,0,'granite','#b8b4ac'),b(1.55,.7,1.55,0,.22,0,'granite','#d0ccc4'),b(.7,.3,.01,0,.42,.78,'pic','#fff',{pic:'motto',nc:1})]);
+// ───── 자동차. 실제 차급의 크기 그대로, 디자인은 어느 회사 것도 아님 (마크 없음)
+const CARS={sedan:['중형 승용차',32000000],hatch:['경차',13000000],suv:['산악용 차',41000000],van:['학원 승합차',29000000],sport:['무리해서 산 스포츠카',98000000],truck:['1톤 트럭',18000000],bus:['시내버스',210000000],taxi:['택시',26000000]}, PAINT=['#f2f3f4','#e8eaec','#1a1c20','#8a9098','#5a6068','#b0b6bc','#1e3a6a','#8a1c20','#2c4a3a','#d8d0bc'];
+export const auto=(k,col,o={})=>({name:o.name||CARS[k][0],price:o.price||CARS[k][1],mov:true,loose:false,fx:'spark',parts:car('car_'+k,col||(k==='taxi'?'#e8762c':k==='bus'?'#2f8a4a':k==='sport'?pick(['#c81e22','#e8b81c','#f2f3f4','#1a1c20']):pick(PAINT)),o)});
