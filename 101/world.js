@@ -1,6 +1,6 @@
 // 부서지는 세상: 물건은 덩어리들의 묶음. 맞은 덩어리만 쪼개 떼어내고, 받침이 끊기면 남은 쪽이 무너짐
 import * as T from './lib/lib.js';
-import {clip,shatter,measure,bound,sub,add,dot,len,unit,cross} from './cut.js'; import {press} from './bend.js'; import {Heat} from './chem.js'; import {kin} from './scan.js'; import {RL,REAL,Gc,weigh,toll,sink} from './real.js';
+import {clip,shatter,measure,bound,sub,add,dot,len,unit,cross} from './cut.js'; import {press} from './bend.js'; import {Heat} from './chem.js'; import {kin} from './scan.js'; import {Smoke} from './fx.js'; import {RL,REAL,Gc,weigh,toll,sink} from './real.js';
 import {MAT,mats,mesh} from './look.js';
 const {RAPIER}=T, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), V=(x,y,z)=>({x,y,z}), Q=new T.Quaternion(), A=new T.Vector3(), M4=new T.Matrix4(), ONE=new T.Vector3(1,1,1);
 export const LIM={junk:130,bit:700,max:150}; // max: 판 시작 때보다 더 생겨도 되는 물체 수의 천장
@@ -9,7 +9,7 @@ export function chunk(F,mat='plas',col='#ccc',ic,o={}){ const m=measure(F), [a,b
 const mass=c=>c.v*MAT[c.mat].den*(c.dn||1);
 // 유리 두께 방향, 나뭇결 방향
 function grainy(F,m){ const f=F.reduce((a,q)=>area(q)>area(a)?q:a,F[0]); if(m==='glass') return {thin:f.n}; const [a,b]=bound(F); return {up:b[1]-a[1]<Math.max(b[0]-a[0],b[2]-a[2])}; }
-const BRK={glass:1,cer:1,glow:1}, EDGE={plas:1500,metal:2600,steel:5200,rust:2200,wood:4200,ply:3200,bark:4200,fabric:800,paper:400,leaf:50,tire:2400,pic:1200,sign:1400,glow:900,dead:900,plaster:5200,conc:13000,brick:10000,clad:10000,tile:10000,wtile:9000,granite:15000};
+const BRK={glass:1,cer:1,glow:1,tube:1}, EDGE={plas:1500,metal:2600,steel:5200,rust:2200,wood:4200,ply:3200,bark:4200,fabric:800,paper:400,leaf:50,tire:2400,pic:1200,sign:1400,glow:900,tube:900,dead:900,plaster:5200,conc:13000,brick:10000,clad:10000,tile:10000,wtile:9000,granite:15000};
 const area=f=>{ let s=[0,0,0]; for(let i=1;i<f.p.length-1;i++) s=add(s,cross(sub(f.p[i],f.p[0]),sub(f.p[i+1],f.p[0]))); return len(s)/2; };
 // 덩어리 자기만의 축과 크기: [긴 쪽, 중간, 얇은 쪽]. 비스듬히 놓여도 두께가 정확함
 function frame(c){ if(c.fr) return c.fr; const f=c.F.reduce((a,q)=>area(q)>area(a)?q:a,c.F[0]), n=f.n; let u=null,l=0; for(let i=0;i<f.p.length;i++){ const e=sub(f.p[(i+1)%f.p.length],f.p[i]), k=len(e); if(k>l){ l=k; u=unit(e); } } const A=[u,cross(n,u),n].map(d=>{ let lo=1e9,hi=-1e9; for(const q of c.F) for(const p of q.p){ const k=dot(p,d); if(k<lo) lo=k; if(k>hi) hi=k; } return {d,lo,hi,s:Math.max(1e-4,hi-lo)}; }).sort((a,b)=>b.s-a.s); return c.fr=A; }
@@ -195,25 +195,19 @@ one(k,p,v,s,col,o={}){ const S=this.S[k], i=S.k; S.k=(i+1)%S.n; S.P[i]={x:p[0],y
 add(p,v,c,z){ if(c.nc){ const s=c.b.map((q,k)=>Math.max(.002,q-c.a[k])); this.one('box',p,v.map(q=>q*rnd(.7,1.5)),s,c.col); return; } const n=z>.045?3:2, r=Math.cbrt(c.v)*1.1+.004; for(let i=0;i<n;i++) this.one(c.mat==='glass'?'glass':'shard',p.map(q=>q+rnd(-r,r)),v.map(q=>q*rnd(.6,1.6)+rnd(-.7,.7)),[r*rnd(.6,1.5),r*rnd(.5,1.2),r*rnd(.4,1)],Math.random()<.5?c.ic:c.col); }
 spark(p,d,n){ for(let i=0;i<n;i++) this.one('glow',p,[rnd(-3,3)-d[0]*2,rnd(.5,4),rnd(-3,3)-d[2]*2],[.008,.008,.035],['#fff2b0','#ffc24a','#ff8a2a'][i%3],{life:rnd(.2,.6),fly:1}); }
 paper(p,n,col){ for(let i=0;i<n;i++) this.one('paper',p.map(q=>q+rnd(-.1,.1)),[rnd(-2,2),rnd(1.5,4.5),rnd(-2,2)],[.15,.15,1],col||['#ffffff','#f4f1e6','#e8eef8'][i%3],{leaf:1}); }
+// 날리는 불티: 뜨거운 공기를 타고 흔들리며 올라감
+ember(p){ for(let i=0;i<4;i++) this.one('glow',p.map(q=>q+rnd(-.15,.15)),[rnd(-.35,.35),rnd(.5,1.5),rnd(-.35,.35)],[.006,.006,.006].map(q=>q*rnd(.6,1.5)),['#ff9a3a','#ff6a1a','#ffc060'][i%3],{life:rnd(.7,1.6),fly:1,rise:1}); }
+// 튀는 얼음 부스러기
+icy(p,n){ for(let i=0;i<n;i++) this.one('glass',p.map(q=>q+rnd(-.08,.08)),[rnd(-2,2),rnd(.6,3),rnd(-2,2)],[.022,.016,.012].map(q=>q*rnd(.4,1.6)),'#eef8ff'); }
 ash(p,n){ for(let i=0;i<n;i++) this.one('shard',p.map(q=>q+rnd(-.12,.12)),[rnd(-.5,.5),rnd(0,.7),rnd(-.5,.5)],[.03,.016,.022].map(q=>q*rnd(.5,1.5)),i%3?'#1c1917':'#4a4642'); }
 water(p,n){ for(let i=0;i<n;i++) this.one('drop',p,[rnd(-1.3,1.3),rnd(1.5,3.6),rnd(-1.3,1.3)],[.05,.05,.05].map(q=>q*rnd(.6,1.5)),'#9fd8f0',{life:rnd(.8,1.6),fly:1}); }
 beans(p){ for(let i=0;i<60;i++) this.one('shard',p,[rnd(-1.6,1.6),rnd(.5,3),rnd(-1.6,1.6)],[.016,.012,.012],'#3a2214'); }
 step(dt){
 const W=this.W; for(const k in this.S){ const S=this.S[k]; let dirty=false; const lim=k==='glow'?99:1; for(let i=0;i<S.n;i++){ const b=S.P[i]; if(!b) continue; if(b.rest){ if((i+W.tick)%24===0){ const h=W.phys.castRay(new RAPIER.Ray(V(b.x,b.y+.02,b.z),V(0,-1,0)),.09,true); if(!h){ b.rest=false; b.vy=0; } } else continue; }
-b.life-=dt; if(b.life<=0){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(b.leaf){ const q=Math.exp(-dt*2.2); b.vx=b.vx*q+Math.sin(W.t*3+i)*dt*2; b.vz=b.vz*q+Math.cos(W.t*2.6+i*2)*dt*2; b.vy=Math.max(-.9,b.vy-6*dt); } else b.vy+=W.grav*dt*(b.fly&&k==='glow'?.6:1);
+b.life-=dt; if(b.life<=0){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(b.leaf){ const q=Math.exp(-dt*2.2); b.vx=b.vx*q+Math.sin(W.t*3+i)*dt*2; b.vz=b.vz*q+Math.cos(W.t*2.6+i*2)*dt*2; b.vy=Math.max(-.9,b.vy-6*dt); } else if(b.rise){ b.vx+=Math.sin(W.t*9+i)*dt*3; b.vz+=Math.cos(W.t*8+i*2)*dt*3; b.vy*=1-dt*.7; } else b.vy+=W.grav*dt*(b.fly&&k==='glow'?.6:1);
 const l=Math.hypot(b.vx,b.vy,b.vz)*dt; if(l>1e-6&&k!=='glow'){ const h=W.phys.castRayAndGetNormal(new RAPIER.Ray(V(b.x,b.y,b.z),V(b.vx*dt/l,b.vy*dt/l,b.vz*dt/l)),l+.006,true); if(h&&h.timeOfImpact>0){ const n=h.normal, d=b.vx*n.x+b.vy*n.y+b.vz*n.z; if(d<0){ const e=b.leaf?1:1.32; b.vx=(b.vx-n.x*d*e)*.6; b.vy=(b.vy-n.y*d*e)*.6; b.vz=(b.vz-n.z*d*e)*.6; } b.w*=.5; b.w2*=.5; if(k==='drop') b.life=Math.min(b.life,.12); if(n.y>.5&&Math.hypot(b.vx,b.vy,b.vz)<.5){ b.rest=true; b.y+=Math.max(0,h.timeOfImpact*(b.vy<0?0:0)); if(b.leaf){ b.rx=-Math.PI/2; b.ry=0; b.y+=.003; } } } else if(h){ b.rest=true; } }
 b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; if(b.y<-8){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(!b.rest){ b.rx+=b.w*dt; b.rz+=b.w2*dt; } this.q.setFromEuler(this.e.set(b.rx,b.ry,b.rz)); const f=b.life<.25?b.life*4:1; M4.compose(A.set(b.x,b.y,b.z),this.q,ONE.set(b.s[0]*f,b.s[1]*f,b.s[2]*f)); S.I.setMatrixAt(i,M4); dirty=true; } if(dirty) S.I.instanceMatrix.needsUpdate=true; } W.tick=(W.tick||0)+1;
 }
 free(){ for(const k in this.S){ const I=this.S[k].I; this.W.scene.remove(I); I.geometry.dispose(); I.material.dispose(); I.dispose(); } }
 }
 const Z0=new T.Matrix4().makeScale(0,0,0);
-// 먼지와 불길
-class Smoke{
-constructor(s){ this.s=s; this.L=[]; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,32,2,32,32,32); r.addColorStop(0,'#fffc'); r.addColorStop(.5,'#fff5'); r.addColorStop(1,'#fff0'); g.fillStyle=r; g.fillRect(0,0,64,64); this.map=new T.CanvasTexture(c); for(let i=0;i<110;i++){ const m=new T.Sprite(new T.SpriteMaterial({map:this.map,transparent:true,depthWrite:false,opacity:0})); m.visible=false; s.add(m); this.L.push({m,t:0}); } this.k=0; }
-puff(p,col,z=.5,n=4,life=.8,add=false){ z*=this.k0||1; for(let i=0;i<n;i++){ const o=this.L[this.k]; this.k=(this.k+1)%this.L.length; o.t=o.T=life*rnd(.7,1.4); o.z=z*rnd(.6,1.2); o.o=add?.95:.42; o.v=[rnd(-.7,.7)*z,rnd(.1,.8)*z,rnd(-.7,.7)*z]; o.m.position.set(p[0]+rnd(-.12,.12)*z,p[1]+rnd(-.05,.15)*z,p[2]+rnd(-.12,.12)*z); o.m.material.color.set(col); o.m.material.blending=add?T.AdditiveBlending:T.NormalBlending; o.m.material.rotation=rnd(6); o.m.visible=true; } }
-// 불꽃 혀: 위로 솟으며 노랑 → 주황
-flame(p,z){ const a=this.k0; this.k0=1; for(const [c,k,y] of[['#ffb13a',.8,0],['#ff6a1a',.62,.32]]){ this.puff([p[0],p[1]+z*y,p[2]],c,z*k,1,.42,true); const o=this.L[(this.k+this.L.length-1)%this.L.length]; o.v=[rnd(-.1,.1),z*1.9+.5,rnd(-.1,.1)]; o.o=.6; } this.k0=a; }
-fire(p,R){ this.puff(p,'#ffd27a',R*.9,5,.28,true); this.puff(p,'#ff7a2a',R*.8,8,.5,true); this.puff(p,'#3a3430',R*.8,10,1.5); }
-step(dt){ for(const o of this.L){ if(o.t<=0) continue; o.t-=dt; if(o.t<=0){ o.m.visible=false; continue; } const q=1-o.t/o.T; o.m.position.x+=o.v[0]*dt; o.m.position.y+=o.v[1]*dt; o.m.position.z+=o.v[2]*dt; o.m.scale.setScalar(o.z*(.5+q*1.1)); o.m.material.opacity=o.o*(1-q)*(1-q*.3); } }
-free(){ for(const o of this.L){ this.s.remove(o.m); o.m.material.dispose(); } this.map.dispose(); }
-}
