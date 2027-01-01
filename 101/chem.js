@@ -10,7 +10,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), MAXF=9, char=(h,k)=>{ const n=parseInt(h
 export class Heat{
 constructor(W){ this.W=W; this.hot=new Set(); this.n=0; this.acc=0; this.pt=null; }
 // 어떤 자리를 데움. e=열량, r=닿는 거리
-warm(p,e,r,skip){ const W=this.W; for(const B of W.around(p,r)) { if(B.dead) continue; const P=W.toL(B,p); let k=0; for(const c of B.L){ if(c===skip||c.nc||c.ash) continue; let s=0; for(let i=0;i<3;i++){ const d=P[i]<c.a[i]?c.a[i]-P[i]:P[i]>c.b[i]?P[i]-c.b[i]:0; s+=d*d; } const d=Math.sqrt(s); if(d>r||k++>10) continue; const thin=Math.min(1,.05/Math.cbrt(c.v+1e-6)+.15); c.T=Math.min(900,(c.T||20)+e*(1-d/r)**2*thin); if(c.T>60){ c.B=B; this.hot.add(c); } } } }
+warm(p,e,r,skip,o){ const W=this.W; for(const B of W.around(p,r)) { if(B.dead||o&&!W.sees(o,B)) continue; const P=W.toL(B,p); let k=0; for(const c of B.L){ if(c===skip||c.nc||c.ash) continue; let s=0; for(let i=0;i<3;i++){ const d=P[i]<c.a[i]?c.a[i]-P[i]:P[i]>c.b[i]?P[i]-c.b[i]:0; s+=d*d; } const d=Math.sqrt(s); if(d>r||k++>10) continue; const thin=Math.min(1,.05/Math.cbrt(c.v+1e-6)+.15); c.T=Math.min(900,(c.T||20)+e*(1-d/r)**2*thin); if(c.T>60){ c.B=B; this.hot.add(c); } } } }
 // 물·소화약제: 식히고 끔
 cool(p,r=.55,k=260){ for(const c of this.hot){ const B=c.B; if(!B||B.dead) continue; const w=this.W.toW(B,c.c), R=r+Math.cbrt(c.v)*.6; if(Math.hypot(w[0]-p[0],w[1]-p[1],w[2]-p[2])>R) continue; const was=c.T; c.T=Math.max(20,c.T-k); if(c.fire&&c.T<200){ this.out(c); this.W.fx.puff(w,'#eef2f4',.5,3,1.3); this.W.say('hiss',{p:w}); } if(was>170&&MAT[c.mat].brit) this.shock(c); } }
 out(c){ if(c.fire){ c.fire=false; this.n--; } }

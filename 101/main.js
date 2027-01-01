@@ -44,11 +44,15 @@ function swing(p,n,tl){ sw.t=0; sw.T=tl.time*(rage()?.6:1); sw.hit=false; sw.p=p
 const force=(t,lv,g)=>({m:t.m*(save.real&&t.fx?3.2:1),v:t.v*(1+lv*.05)*(g?1.5:1),r:t.r*(1+lv*.03)*(g?1.25:1)});
 // 도구가 닿는 순간
 function land(){
-const tl=TOOL[save.tool], lv=lvl(save.tool), g=rage(), o=v3(cam.position), T0=new T.Vector3(sw.p[0]-o[0],sw.p[1]-o[1],sw.p[2]-o[2]).normalize(), F=force(tl,lv,g), side=sw.way, up=new T.Vector3(0,1,0), got=new Set(), path=[]; let first=null, wall=null, n=0;
+const tl=TOOL[save.tool], lv=lvl(save.tool), g=rage(), o=v3(cam.position), T0=new T.Vector3(sw.p[0]-o[0],sw.p[1]-o[1],sw.p[2]-o[2]).normalize(), F=force(tl,lv,g), side=sw.way, up=new T.Vector3(0,1,0), got=new Set(), path=[], list=[]; let first=null, wall=null, n=0;
 // 무기가 지나가는 길을 따라 살핌: 좌우 베기는 옆으로 부채꼴, 내려치기는 위아래로
-const A=side?[0,.12,-.12,.27,-.27,.44,-.44,.6,-.6]:[0,-.1,.1,-.22]; for(const a of A){ const d=T0.clone(); if(side) d.applyAxisAngle(up,a); else d.applyAxisAngle(new T.Vector3().crossVectors(up,T0).normalize(),-a); const q=v3(d), h=W.ray(o,q,tl.reach,me.rb); path.push([a,h?h.p:[o[0]+q[0]*tl.reach*.85,o[1]+q[1]*tl.reach*.85,o[2]+q[2]*tl.reach*.85]]); if(!h) continue; if(!h.B){ wall||=[h,q]; continue; } if(got.has(h.B)||got.size>=(tl.many||1)) continue; got.add(h.B); const cr=side?v3(new T.Vector3().crossVectors(up,d).multiplyScalar(side==='r'?1:-1)):null, w=q.map((v,i)=>v*.45-h.n[i]*.65+(cr?cr[i]*.55:0)), wl=Math.hypot(...w)||1, k=first?.55:1, c=W.hit(h.p,w.map(v=>v/wl),{...F,m:F.m*k},h.B); n+=c; first||=[h,q]; if(!c&&!tl.blade) sw.thru=false; if(tl.blade) W.bits.spark(h.p,q,5); }
+const A=side?[0,.12,-.12,.27,-.27,.44,-.44,.6,-.6]:[0,-.1,.1,-.22]; for(const a of A){ const d=T0.clone(); if(side) d.applyAxisAngle(up,a); else d.applyAxisAngle(new T.Vector3().crossVectors(up,T0).normalize(),-a); const q=v3(d), h=W.ray(o,q,tl.reach,me.rb); path.push([a,h?h.p:[o[0]+q[0]*tl.reach*.85,o[1]+q[1]*tl.reach*.85,o[2]+q[2]*tl.reach*.85]]); if(!h) continue; if(!h.B){ wall||=[h,q]; continue; } if(got.has(h.B)||got.size>=(tl.many||1)) continue; got.add(h.B); list.push([h,q,d]); } for(const [h,q,d] of list) first||=[h,q]; W.eye=o;
+// 특수효과가 닿을 물건은 벽이 부서지기 전에 정함. 안 그러면 방금 뚫린 구멍 너머까지 맞음
+const fxr=tl.fx&&(first||wall)?blow[tl.fx](W,pw,(first||wall)[0].p,first?.[0].B,snd,(save.real?3:1)*(1+lv*.1)*(g?1.6:1),path.sort((a,b)=>(a[0]-b[0])*(side==='r'?1:-1)).map(q=>q[1])):0;
+// 선을 다 쏜 다음에 한꺼번에 때림
+let hn=0; for(const [h,q,d] of list){ if(h.B.dead) continue; const cr=side?v3(new T.Vector3().crossVectors(up,d).multiplyScalar(side==='r'?1:-1)):null, w=q.map((v,i)=>v*.45-h.n[i]*.65+(cr?cr[i]*.55:0)), wl=Math.hypot(...w)||1, k=hn++?.55:1, c=W.hit(h.p,w.map(v=>v/wl),{...F,m:F.m*k},h.B); n+=c; if(!c&&!tl.blade) sw.thru=false; if(tl.blade) W.bits.spark(h.p,q,5); }
 const H=first||wall; if(!H) return; if(!first){ sw.thru=false; snd.play('thud',.5); W.bits.spark(H[0].p,H[1],tl.heavy?8:3); W.fx.puff(H[0].p,'#cfc8bc',.3,2); me.kick=.5; me.shake=Math.max(me.shake,tl.heavy?.5:.2); } else{ slow=Math.max(slow,n?Math.min(.075,.03+n*.004)*(tl.heavy?1.5:1):.02); me.kick=n?1:.6; buzz(n?18:8); }
-if(tl.fx){ const s=blow[tl.fx](W,pw,H[0].p,first?.[0].B,snd,(save.real?3:1)*(1+lv*.1)*(g?1.6:1),path.sort((a,b)=>(a[0]-b[0])*(side==='r'?1:-1)).map(q=>q[1])); me.shake=Math.max(me.shake,s); if(tl.fx==='thor') flash(0); buzz(tl.fx==='quake'?[30,30,60]:30); }
+if(tl.fx){ me.shake=Math.max(me.shake,fxr); if(tl.fx==='thor') flash(0); buzz(tl.fx==='quake'?[30,30,60]:30); }
 else if(save.tool===4){ W.fx.puff(H[0].p,'#d8cfc0',.5,4,.7); W.bits.spark(H[0].p,H[1],12); pw.mark([H[0].p[0],.03,H[0].p[2]],0x8a8070,2.4,.4,1); me.shake=Math.max(me.shake,.9); }
 }
 const buzz=n=>{ try{ navigator.vibrate?.(n); }catch{} };
