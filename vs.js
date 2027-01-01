@@ -4,7 +4,7 @@ import {block,lay} from './land.js';
 import {MATS,matOf,GEMS,sumGems,gemOf} from './craft.js';
 import {relic,passive,gain,grow,FX} from './relic.js'; import {tick} from './tick.js'; import {HAND,MAX_HAND,step as handStep,use as handUse} from './hand.js';
 import {ZOO,ACTS,KINGS,PLAIN} from './zoo.js'; import {MIX,canMix,mix} from './mix.js';
-import {RINGS,SETS,outfit,grade,gradeOf,FAM,GRADES} from './gear.js';
+import {RINGS,SETS,outfit,grade,gradeOf,GROW,FAM,GRADES} from './gear.js';
 export {ZOO,ACTS,SETS};
 export {gain,grow,FX,HAND,MAX_HAND};
 // 캐릭터 레벨: 판에서 잡은 만큼 쌓이고 계속 남음. 레벨마다 능력 하나가 열리고 골드로 배움
@@ -65,7 +65,7 @@ U(ARMORS,[['u_cactus','leather',0x90e070,{name:'선인장 조끼',fx:'thorns',hp
 U(HELMS,[['u_luck','hrag',0xffd070,{name:'도박꾼의 두건',fx:'greed',hp:9,ac:.5,at:1,note:'운이 따라옴'}],['u_nurse','hhide',0xffb0c0,{name:'간호사 모자',fx:'regen',hp:14,ac:.5,res:4,at:2,note:'피가 저절로 참'}],['u_bull','hhorn',0xff6a6a,{name:'미친 황소 뿔',fx:'rush',fx2:'revenge',hp:22,ac:1,at:3,note:'잡을수록 빨라짐'}],['u_sage','hstar',0x90ffd0,{name:'현자의 왕관',fx:'shield',hp:30,ac:1.5,res:14,at:4,min:1,note:'보호막이 지켜 줌'}]]);
 U(NECKS,[['u_tooth','nrope',0xff9090,{name:'젖니 목걸이',fx:'blood',el:5,res:3,at:1,note:'첫 이빨의 기억'}],['u_storm','nbell',0x90b0ff,{name:'천둥 방울',fx:'storm',fx2:'auraspark',el:14,res:8,at:3,note:'울리면 벼락'}],['u_heart','nsil',0xff80a0,{name:'얼어붙은 심장',fx:'nova',fx2:'aurafrost',el:20,res:14,at:4,note:'차갑게 뜀'}],['u_eye','ndrag',0xb090ff,{name:'심연의 눈',fx:'cull',crit:.05,el:24,res:10,at:4,min:1,note:'약한 놈을 알아봄'}]]);
 U(BOOTS,[['u_mud','bsock',0xc09060,{name:'진흙 묻은 양말',fx:'gust',hp:5,ac:0,move:.07,at:1,note:'미끄러워서 안 잡힘'}],['u_pogo','bhide',0x80e0ff,{name:'깡총 장화',fx:'rush',hp:8,ac:.5,move:.13,at:2,note:'신나면 더 빨라짐'}],['u_comet','bwind',0xffb080,{name:'혜성 신발',fx:'firewalk',hp:14,ac:.5,move:.20,at:4,note:'지나간 자리가 탐'}],['u_ice','bdrag',0x90d8ff,{name:'빙하 군화',fx:'frostwalk',hp:20,ac:2,move:.14,at:4,min:1,note:'땅이 얼어붙음'}]]);
-outfit({weapon:WEAPONS,armor:ARMORS,helm:HELMS,neck:NECKS,boots:BOOTS}); grade({weapon:WEAPONS,armor:ARMORS}); export {gradeOf,FAM,GRADES};
+outfit({weapon:WEAPONS,armor:ARMORS,helm:HELMS,neck:NECKS,boots:BOOTS}); grade({weapon:WEAPONS,armor:ARMORS}); export {gradeOf,GROW,FAM,GRADES};
 export const GEAR={weapon:WEAPONS,helm:HELMS,armor:ARMORS,neck:NECKS,boots:BOOTS,ring:RINGS}, BARE={weapon:'paw',helm:'bald',armor:'none',neck:'bare',boots:'barefoot',ring:'bareleg'};
 // 반짝이는(축복) 주문서가 한 번에 올릴 수 있는 최대치. +8부터는 무조건 1씩, 그 아래에서도 +8을 건너뛰지 못함
 export const leap=(p,k)=>Math.max(1,Math.min(p<safeOf(k)?3:2,8-p));
@@ -233,6 +233,8 @@ afflict(k,n=0){ if(this.over||this.clear>this.t||this.twin('cure')&&this.r()<.25
 shake(dt){ const q=dt*this.clean; for(const f of['pois','curse','hex']) this[f]=Math.max(0,(this[f]||0)-q); if(this.pois>0&&(this.psT=(this.psT||0)-dt)<=0){ this.psT=.8; this.bite(this.psN*(this.perk('cure',3)?.5:1),{dot:true,ail:'poison'}); } }
 get speed(){ return (this.hex>0?.75:1)*188*(1+this.boot+this.P.move+(this.perk('fana')?.08:0))*(this.mud>0?.6:1)*(this.curlT>0?.5:1)*(this.spinT>0?1+SPIN_V*this.has('spin'):1)*(this.rush>0?1.25:1); }
 get area(){ return 1+this.S.area; }
+// 발톱회전이 닿는 거리: 스킬 단계 x 범위 x 무기 등급
+get sweep(){ return HAND.spin.r(this.has('spin')||1)*this.area*GROW[gradeOf(this.w)]; }
 // 한 걸음. move={x,y}=손으로 움직이는 방향(없으면 자동)
 step(dt,move=null){
 if(this.over||this.pend) return; this.t+=dt; const auto=move||this.think(dt), l=Math.hypot(auto.x,auto.y), v=this.speed*(this.lock>0?.80:1); this.moving=l>.08; const q=1-Math.exp(-dt*(l>.08?7:10)); this.vx+=((l>1?auto.x/l:auto.x)*v-this.vx)*q; this.vy+=((l>1?auto.y/l:auto.y)*v-this.vy)*q; this.mud=Math.max(0,this.mud-dt*this.clean); if(this.burnMe>0){ this.burnMe-=dt*this.clean; this.bmT=(this.bmT||0)-dt; if(this.bmT<=0){ this.bmT=.8; this.bite(this.bmN*(this.perk('cure',3)?.5:1),{el:'fire',far:true,dot:true}); } } this.shake(dt); { const k=Math.exp(-dt*6); this.x+=(this.vx+this.px)*dt; this.y+=(this.vy+this.py)*dt; this.px*=k; this.py*=k; } const wall=block(this.world,this.x,this.y,20); if(wall){ this.x+=wall.x; this.y+=wall.y; const k=this.speed*.55*dt; this.x+=wall.sx*k*(Math.abs(auto.y)>Math.abs(auto.x)?1:0); } if(Math.abs(this.vx)>12&&!this.lock) this.face=this.vx>0?1:-1; if(this.moving&&!this.lock) this.back=this.vy<-Math.abs(this.vx)*.55-20;

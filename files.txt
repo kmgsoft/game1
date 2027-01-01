@@ -2,6 +2,7 @@ ads.js
 arena.js
 art.js
 back.js
+claw.js
 craft.js
 forge.js
 gear.js
