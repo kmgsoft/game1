@@ -1,0 +1,25 @@
+// 강화 연출: 주문서가 장비로 빨려 들어가며 휘리릭 돌다가 번쩍 성공, 또는 쩍 금 가며 실패. 결과는 이미 저장된 뒤라 도중에 꺼도 안전함
+const TAU=Math.PI*2, rnd=(a,b)=>a+Math.random()*(b-a), soft=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let el=null, raf=0, cur=null;
+const SPIN=1.5, TAIL=.9;
+// 한 번만 만드는 화면
+function make(){ el=document.createElement('section'); el.id='forge'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','장비 강화'); el.innerHTML='<canvas></canvas><div class="fgbox"><div class="fgring"></div><div class="fgring two"></div><div class="fgitem"><i></i></div><img class="fgpaper" alt=""></div><b class="fgnum"></b><p class="fgsay" role="status"></p><div class="fgbtn"></div>'; document.getElementById('app').append(el); el.addEventListener('pointerdown',e=>{ if(cur&&!cur.over&&!e.target.closest('button')) cur.t=Math.max(cur.t,SPIN-.02); }); }
+export const closeForge=()=>{ if(!el||el.hidden) return; cancelAnimationFrame(raf); raf=0; cur=null; el.hidden=true; };
+// o={icon, color, paper, from, to, ok, big, name, say, sfx, again, done}
+export function forge(o){
+if(!el) make(); cancelAnimationFrame(raf); const q=s=>el.querySelector(s), cv=q('canvas'), x=cv.getContext('2d'), d=Math.min(2,devicePixelRatio||1); el.hidden=false; el.className='run'; el.style.setProperty('--c',o.color); q('.fgitem').className='fgitem'; q('.fgitem i').style.cssText=o.icon; q('.fgpaper').src=o.paper; q('.fgpaper').style.opacity=1; q('.fgsay').textContent=o.name; q('.fgnum').textContent='+'+o.from; q('.fgnum').className='fgnum'; q('.fgbtn').innerHTML='';
+const w=cv.width=Math.round(el.clientWidth*d), h=cv.height=Math.round(el.clientHeight*d), B=q('.fgbox').getBoundingClientRect(), E=el.getBoundingClientRect(), cx=(B.left+B.width/2-E.left)*d, cy=(B.top+B.height/2-E.top)*d, me=cur={t:soft?SPIN-.15:0,over:false}, P=[]; let last=performance.now(), tick=0, flash=0;
+const suck=()=>{ const a=rnd(0,TAU), r=rnd(130,210)*d; P.push({a,r,v:rnd(3,6),s:rnd(1.5,3.5)*d,l:1,k:0}); }, burst=(n,col,up,sp)=>{ for(let i=0;i<n;i++){ const a=rnd(0,TAU), v=rnd(.25,1)*sp*d; P.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up*d,s:rnd(3,9)*d,l:rnd(.6,1.3),k:1,c:col[i%col.length]}); } };
+// 끝: 성공이면 숫자가 쾅 박히고 불꽃, 실패면 흔들리고 잿빛 파편
+const land=()=>{ me.over=true; el.className=o.ok?(o.big?'win huge':'win'):'lose'; const n=q('.fgnum'); n.textContent='+'+(o.ok?o.to:o.from); n.className='fgnum '+(o.ok?'slam':'sad'); q('.fgsay').innerHTML=o.say; q('.fgitem').classList.add(o.ok?'pop':'crack'); q('.fgitem').style.transform=''; q('.fgpaper').style.opacity=0; flash=o.ok?1:.35; if(o.ok) burst(o.big?110:64,[o.color,'#fff4c0','#ffc23a'],60,o.big?520:380); else burst(34,['#6a625a','#3a342e','#9a4030'],20,240); try{ navigator.vibrate?.(o.ok?(o.big?[30,40,90]:40):[20,30,20]); }catch{} o.ok?(o.big?o.sfx.legend():o.sfx.rare()):o.sfx.clang(); const A=o.again?.(); q('.fgbtn').innerHTML=`${A?`<button class="big" data-f="again" ${A.off?'disabled':''}>${A.text}</button>`:''}<button class="plain" data-f="close">닫기</button>`; q('.fgbtn').onclick=e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; if(b.dataset.f==='again') A.go(); else{ closeForge(); o.done?.(); } }; };
+const draw=now=>{
+if(cur!==me) return; const dt=Math.min(.05,(now-last)/1000); last=now; me.t+=dt; const t=me.t, k=Math.min(1,t/SPIN);
+if(!me.over){ // 갈수록 빨리 돎
+const e=k*k, it=q('.fgitem'), a=e*TAU*5.5; it.style.transform=`rotateY(${a}rad) scale(${1+.18*Math.sin(k*Math.PI)+(k>.85?(k-.85)*1.2:0)}) translate(${rnd(-1,1)*k*4}px,${rnd(-1,1)*k*4}px)`; const p=q('.fgpaper'), pk=Math.min(1,t/.55), pa=pk*TAU*1.5, pr=(1-pk)*130; p.style.transform=`translate(${Math.cos(pa)*pr}px,${Math.sin(pa)*pr}px) rotate(${pa*2}rad) scale(${1-pk*.75})`; p.style.opacity=pk<1?1:0; el.style.setProperty('--sp',(.9-.72*k).toFixed(2)+'s'); el.style.setProperty('--g',k.toFixed(2)); if(P.length<90) for(let i=0;i<1+k*3;i++) suck();
+if(t>tick){ tick=t+Math.max(.045,.20*(1-k)); o.sfx.flip(); if(t>.5) q('.fgnum').textContent='+'+(o.from+Math.floor(Math.random()*4)); } if(k>=1) land(); }
+x.clearRect(0,0,w,h); x.globalCompositeOperation='lighter';
+for(let i=P.length-1;i>=0;i--){ const q=P[i]; if(!q.k){ q.a+=dt*(q.v+k*9); q.r-=dt*(120+260*k)*d; if(q.r<14*d||me.over){ P.splice(i,1); continue; } const X=cx+Math.cos(q.a)*q.r, Y=cy+Math.sin(q.a)*q.r*.8, b=q.a-.16-k*.16; x.strokeStyle=o.color; x.globalAlpha=Math.min(1,(210*d-q.r)/(60*d)); x.lineWidth=q.s; x.lineCap='round'; x.beginPath(); x.moveTo(X,Y); x.lineTo(cx+Math.cos(b)*(q.r+6*d),cy+Math.sin(b)*(q.r+6*d)*.8); x.stroke(); } else{ q.l-=dt*1.1; if(q.l<=0){ P.splice(i,1); continue; } q.vy+=dt*420*d; q.vx*=1-dt*1.5; q.x+=q.vx*dt; q.y+=q.vy*dt; x.globalAlpha=Math.min(1,q.l*1.6); x.fillStyle=q.c; x.beginPath(); x.arc(q.x,q.y,q.s*q.l,0,TAU); x.fill(); } }
+if(flash>0){ flash-=dt*2.6; const g=x.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.6); g.addColorStop(0,o.ok?'#fff8d8':'#ff5a3a'); g.addColorStop(1,'#0000'); x.globalAlpha=Math.max(0,flash); x.fillStyle=g; x.fillRect(0,0,w,h); } x.globalAlpha=1;
+if(!me.over||P.length||flash>0) raf=requestAnimationFrame(draw);
+}; raf=requestAnimationFrame(draw);
+}
