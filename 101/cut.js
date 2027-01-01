@@ -7,8 +7,8 @@ let any=false, out=[], cut=[]; for(const f of F){ const P=f.p, L=P.length, D=P.m
 if(!any) return F; if(!out.length) return null; const U=[]; for(const q of cut) if(!U.some(o=>Math.abs(o[0]-q[0])+Math.abs(o[1]-q[1])+Math.abs(o[2]-q[2])<1e-5)) U.push(q); if(U.length>2){ const c=U.reduce((a,q)=>add(a,q,1/U.length),[0,0,0]), u=unit(Math.abs(n[1])<.9?cross(n,[0,1,0]):cross(n,[1,0,0])), v=cross(n,u); U.sort((a,b)=>Math.atan2(dot(sub(a,c),v),dot(sub(a,c),u))-Math.atan2(dot(sub(b,c),v),dot(sub(b,c),u))); out.push({p:U,n:[...n],m}); } return out.length>3?out:null;
 }
 // 씨앗 점마다 가까운 땅을 나눠 가지게 쪼갬. S=결 방향으로 길쭉하게 갈라지게 하는 비율
-export function shatter(F,seeds,S=[1,1,1]){
-const out=[]; for(let i=0;i<seeds.length;i++){ let P=F; const a=seeds[i]; for(let j=0;j<seeds.length&&P;j++){ if(i===j) continue; const b=seeds[j], n=[(b[0]-a[0])*S[0]*S[0],(b[1]-a[1])*S[1]*S[1],(b[2]-a[2])*S[2]*S[2]], l=len(n); if(l<1e-7) continue; const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]; P=clip(P,[n[0]/l,n[1]/l,n[2]/l],dot(n,mid)/l); } if(P) out.push(P); } return out;
+export function shatter(F,seeds,S=[1,1,1],only=seeds.length){
+const out=[]; for(let i=0;i<only;i++){ let P=F; const a=seeds[i]; for(let j=0;j<seeds.length&&P;j++){ if(i===j) continue; const b=seeds[j], n=[(b[0]-a[0])*S[0]*S[0],(b[1]-a[1])*S[1]*S[1],(b[2]-a[2])*S[2]*S[2]], l=len(n); if(l<1e-7) continue; const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]; P=clip(P,[n[0]/l,n[1]/l,n[2]/l],dot(n,mid)/l); } if(P||only===1) out.push(P); } return out;
 }
 // 부피와 무게중심
 export function measure(F){
