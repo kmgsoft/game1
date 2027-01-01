@@ -9,6 +9,7 @@ hand.js
 holy.js
 icon.js
 land.js
+mix.js
 music.js
 rank.js
 relic.js
