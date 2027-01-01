@@ -1,10 +1,10 @@
 // 효과음: 녹음된 타격음과 악기 소리를 미리 읽어 두고 바로 재생. 소리가 안 되는 기기에서는 조용히 넘어감
 import {music,mute,loud} from './music.js';
 const HITS={slash:3,hit:4,crit:2,kill:2,clang:2,paw:4,bug:2,beast:2,bone:2,man:2,bot:2,ooze:2,gun:2,zap:2,yelp:2,ow:3,bark:2,tick:3}, FILES=[...Object.entries(HITS).flatMap(([k,n])=>Array.from({length:n},(_,i)=>k+i+'.wav')),'hurt.wav','steal.wav','holy.wav',...['level','flip','pick','rare','legend','stage','clear','fail','gold','bossin','drop'].map(k=>k+'.mp3')];
-let ctx=null, bus=null, on=true, mode=0; const bank=new Map(), last={};
+let ctx=null, bus=null, on=true, mode=0, cur=null; const bank=new Map(), last={};
 // 소리 크기: m=배경음악, s=효과음 (0~1). 다음에 켜도 그대로
 const SAVE='animal-snd', vol={m:1,s:1}, lim=v=>Math.round(Math.min(1,Math.max(0,+v||0))*20)/20; try{ const d=JSON.parse(localStorage.getItem(SAVE)||'null'); if(d&&typeof d==='object'){ for(const k of['m','s']) if(Number.isFinite(d[k])) vol[k]=lim(d[k]); mode=[0,1,2].includes(d.mode)?d.mode:0; } }catch{}
-function fit(){ on=mode<2&&vol.s>0; loud(vol.m); mute(mode>0||!vol.m); if(bus) bus.gain.setTargetAtTime(.9*vol.s,ctx.currentTime,.02); try{ localStorage.setItem(SAVE,JSON.stringify({...vol,mode})); }catch{} } fit();
+function fit(){ on=mode<2&&vol.s>0; loud(vol.m); mute(mode>0||!vol.m); if(bus) bus.gain.setTargetAtTime(.9*vol.s,ctx.currentTime,.02); try{ localStorage.setItem(SAVE,JSON.stringify({...vol,mode})); }catch{} if(ctx) battle(cur); } fit();
 // 지금 들리는 크기와 단추 이름
 export const levels=()=>({m:mode>0?0:vol.m,s:mode>1?0:vol.s}), sndName=()=>{ const l=levels(); return l.m?'소리 켬':l.s?'효과음만':'소리 끔'; };
 // 막대로 크기를 바꿈. 꺼 둔 쪽을 올리면 그쪽만 다시 켜짐
@@ -17,7 +17,7 @@ if(ctx.state==='suspended') ctx.resume().catch(()=>{}); }catch{ ctx=null; }
 // 소리 단추: 다 켬 → 효과음만 → 다 끔
 export function toggle(){ const l=levels(); mode=l.m?1:l.s?2:0; if(mode===0) vol.m||=1; if(mode<2) vol.s||=1; fit(); return sndName(); }
 // 배경음악을 지금 상황에 맞춤 (null이면 멈춤)
-export function battle(s){ try{ music(ctx,s); }catch{} }
+export function battle(s){ cur=s; try{ music(ctx,s); }catch{} }
 // 앱이 뒤로 가면 소리를 멈추고 돌아오면 이어감
 addEventListener('visibilitychange',()=>{ if(ctx) (document.hidden?ctx.suspend():ctx.resume()).catch(()=>{}); });
 // 소리 하나 재생. gap=같은 소리의 최소 간격(초), rate=빠르기(낮으면 묵직함), wide=높낮이를 조금씩 바꾸는 폭 (매번 똑같이 들리지 않게)
