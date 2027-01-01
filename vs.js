@@ -67,7 +67,9 @@ U(NECKS,[['u_tooth','nrope',0xff9090,{name:'젖니 목걸이',fx:'blood',el:5,re
 U(BOOTS,[['u_mud','bsock',0xc09060,{name:'진흙 묻은 양말',fx:'gust',hp:5,ac:0,move:.07,at:1,note:'미끄러워서 안 잡힘'}],['u_pogo','bhide',0x80e0ff,{name:'깡총 장화',fx:'rush',hp:8,ac:.5,move:.13,at:2,note:'신나면 더 빨라짐'}],['u_comet','bwind',0xffb080,{name:'혜성 신발',fx:'firewalk',hp:14,ac:.5,move:.20,at:4,note:'지나간 자리가 탐'}],['u_ice','bdrag',0x90d8ff,{name:'빙하 군화',fx:'frostwalk',hp:20,ac:2,move:.14,at:4,min:1,note:'땅이 얼어붙음'}]]);
 outfit({weapon:WEAPONS,armor:ARMORS,helm:HELMS,neck:NECKS,boots:BOOTS}); grade({weapon:WEAPONS,armor:ARMORS}); export {gradeOf,FAM,GRADES};
 export const GEAR={weapon:WEAPONS,helm:HELMS,armor:ARMORS,neck:NECKS,boots:BOOTS,ring:RINGS}, BARE={weapon:'paw',helm:'bald',armor:'none',neck:'bare',boots:'barefoot',ring:'bareleg'};
-export const MAX_PLUS=12, SAFE=6, odds=p=>p<SAFE?1:[.38,.32,.26,.20,.15,.10][p-SAFE]||0;
+// 강화 확률. 방어구(투구·갑옷·신발)는 +4까지 무조건, +5는 50%, 그다음부터 절반씩. 나머지는 +6까지 무조건
+const GUARDED={helm:1,armor:1,boots:1};
+export const MAX_PLUS=12, safeOf=k=>GUARDED[k]?4:6, odds=(p,k)=>{ const s=safeOf(k); return p>=MAX_PLUS?0:p<s?1:GUARDED[k]?.5**(p-s+1):[.38,.32,.26,.20,.15,.10][p-s]||0; }, oddsText=(p,k)=>{ const v=odds(p,k)*100; return `${+v.toFixed(v<1?2:1)}%`; };
 // 속성: 물리·화염·번개·냉기. 약점과 면역은 몬스터마다 (zoo.js)
 // 상태이상: 독=계속 아픔, 저주=방어력 절반에 피해 12% 더, 둔화=이동·공격속도 느려짐(마법 쓰는 몹). s=초
 export const AIL={poison:{name:'독',s:4,color:'#7ad84a'},curse:{name:'저주',s:5,color:'#c07aff'},hex:{name:'둔화',s:3,color:'#7ab8ff'}};
