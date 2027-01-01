@@ -17,7 +17,7 @@ export const STAGES=10, DIFF=['보통','악몽','지옥'], LEVELS=WORLDS.length*
 // 발톱 폭풍이 도는 동안 스킬 단계마다 이동속도 +2% (15단계 +30%)
 export const SPIN_V=.02;
 // 보스 세기 [보통, 악몽, 지옥]. hp=체력 배율, pct=기술 한 방이 깎는 최대 체력의 몫(두목·중간·막 보스), gap=기술 사이 쉬는 시간, top=한 방의 한계
-export const KING={hp:[1.8,1,.95],pct:[[.12,.14,.15],[.05,.06,.06],[0,0,0]],dash:[1,.2,.35],gap:[2.1,3.6,4.2],top:[.26,.34,.34]};
+export const KING={atk:[.65,1,1],hp:[1.3,1,.95],pct:[[.09,.11,.12],[.05,.06,.06],[0,0,0]],dash:[.8,.2,.35],gap:[2.5,3.6,4.2],top:[.22,.34,.34]};
 // 난이도 숫자는 예전 75판 기준이라 150판을 거기에 맞춤
 const deep=n=>n>=TOWER?n:n*74/(LEVELS-1);
 export const TOWER=1000, floorOf=n=>n>=TOWER?n-TOWER+1:0;
@@ -97,7 +97,7 @@ export const AFFIX={swift:['재빠른',0xfff080],static:['번개 두른',0x86a8f
 const eff=n=>1+(str(n)-1)*1.75;
 // 공격 오라 범위: 1단계 b에서 15단계 860까지 똑같이 늘어남
 const wide=(n,b)=>b+(860-b)*Math.max(0,n-1)/(FULL-1);
-export const AURA={fana:{el:'phys',r:n=>wide(n,190)},burn:{el:'fire',every:.8,r:n=>wide(n,205)},cold:{el:'cold',every:1.3,r:n=>wide(n,229)},volt:{el:'volt',every:2.0,r:n=>wide(n,222)}};
+export const AURA={fana:{el:'phys',r:n=>wide(n,205)},burn:{el:'fire',every:.8,r:n=>wide(n,205)},cold:{el:'cold',every:1.3,r:n=>wide(n,205)},volt:{el:'volt',every:2.0,r:n=>wide(n,205)}};
 const up=Math.ceil;
 export const power2=Object.fromEntries(Object.entries({volt:(n,W)=>({max:up(W*(1.15+.36*n)),odds:.55+.03*n}),burn:(n,W)=>({dmg:up(W*(.17+.048*n)),dot:up(W*(.07+.016*n))}),cold:(n,W)=>({dmg:up(W*(.20+.056*n)),slow:.7})}).map(([k,f])=>[k,(n,W)=>f(eff(n),W)]));
 export const wardT=n=>Math.max(5,+(17-str(n)*1.8).toFixed(1));
@@ -106,7 +106,7 @@ export const advise=n=>{ const S=castOf(n).list, m=moodOf(n), L=new Set(), any=s
 // 광분 오라가 몹 공격속도를 깎는 비율
 const dullOf=n=>.01*Math.min(FULL,n||0);
 const quickOf=n=>.07+.075*(eff(n)-1)*.75, T1=(k,n)=>`${HAND[k].cd(n).toFixed(1)}초마다`;
-// at=캐릭터가 몇 레벨에 배우는지. 오라 셋은 7·14·21레벨. 늦게 배우는 오라일수록 높은 단계(from)로 시작함
+// at=캐릭터가 몇 레벨에 배우는지. 오라 셋은 7·14·21레벨. 모든 오라는 1단계부터 시작하고 범위도 같음
 export const SK_MAX=10;
 const C1=(name,at,w,text,o={})=>({name,at,w,text,max:SK_MAX,...o}), UP=(of,name,at,say)=>({of,name,at,w:9,max:1,text:()=>say});
 export const CARDS={
@@ -127,7 +127,7 @@ bark1:UP('bark','우렁찬 짖기',12,'짖으면 모두 1초 기절'),
 spin1:UP('spin','빨아들이기',16,'도는 동안 둘레의 놈이 끌려옴'),
 burn2:UP('burn','번지는 불',18,'불이 옆 놈에게 옮겨붙음'),
 cure1:UP('cure','물벼락',19,'털 때 둘레를 적셔 2초 동안 느리게 함'),
-cold:C1('냉기 오라',14,14,(n,W)=>`둘레를 ${power2.cold(n,W).dmg}씩 얼리고 ${Math.round((1-power2.cold(n,W).slow)*100)}% 느리게 (보스·정예는 20%)`,{aura:1,from:2}),
+cold:C1('냉기 오라',14,14,(n,W)=>`둘레를 ${power2.cold(n,W).dmg}씩 얼리고 ${Math.round((1-power2.cold(n,W).slow)*100)}% 느리게 (보스·정예는 20%)`,{aura:1,from:1}),
 cold1:UP('cold','얼음 파편',22,'얼어 죽은 놈이 터지며 얼음 파편이 튐'),
 burn3:UP('burn','운석',26,'5초마다 몰린 곳에 운석이 떨어짐'),
 curl1:UP('curl','가시 털',27,'웅크린 동안 때린 놈에게 피해를 되돌려줌'),
@@ -140,7 +140,7 @@ ward1:UP('ward','얼음 보호막',38,'보호막이 터지며 둘레를 얼림')
 spin2:UP('spin','칼바람',40,'도는 동안 날아오는 것을 쳐냄'),
 curl2:UP('curl','버티기',41,'한 번에 체력 20% 넘게는 안 깎임'),
 orbit2:UP('orbit','바깥 고리',43,'바깥에 뼈다귀 고리가 하나 더 생김'),
-volt:C1('번개 오라',21,18,(n,W)=>`2초마다 둘레에 1~${power2.volt(n,W).max} 벼락`,{aura:1,from:3}),
+volt:C1('번개 오라',21,18,(n,W)=>`2초마다 둘레에 1~${power2.volt(n,W).max} 벼락`,{aura:1,from:1}),
 volt1:UP('volt','튀는 벼락',24,'벼락이 옆 놈 둘에게 튐'),
 volt2:UP('volt','감전',32,'벼락 맞은 놈은 0.5초 기절'),
 volt3:UP('volt','천둥',39,'8초마다 화면 전체에 천둥')};
@@ -176,7 +176,7 @@ export const seeded=s=>()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|
 // 뒤로 갈수록 세지는 배율. 스킬은 판마다 새로 찍으므로 고르게 오르고, 악몽·지옥에서 한 번씩 껑충 뜀 (장비를 키워야 넘어감)
 const STEP={hp:[[1,1],[2.8,4.1],[4.0,4.5]],atk:[[1,1],[2.6,3.3],[2.8,2.95]]};
 // 몬스터는 약하게, 수는 많게: 체력·공격은 줄이고 나오는 수를 늘림. 경험치·골드·물건은 늘어난 수만큼 나눠 전체 양을 맞춤
-export const SWARM={hp:[.85,1.7,2.1],atk:[1.0,1.7,1.9],many:1.45};
+export const SWARM={hp:[.92,1.7,2.1],atk:[1.08,1.7,1.9],many:1.45};
 // 악몽·지옥에서는 내 속성 저항이 이만큼 깎임. 저항 장비와 보석을 생각하게 함
 export const CURSE=[0,15,30];
 // 판마다 몹 공격력 보정: 자동 강아지가 여러 번 해 보고 악몽은 1~2번, 지옥은 3~5번 만에 깨지게 맞춘 값 (test/tune.mjs) [악몽 50판, 지옥 50판]
@@ -269,7 +269,7 @@ spawning(dt){
 const q=this.t/TIME; if(this.t<TIME){ this.spawn-=dt; if(this.spawn<=0){ const n=1+Math.floor(q*2.2+this.r()*1.2), alive=this.mobs.length, many=this.up.many*SWARM.many, pay=this.pay(q), cap=Math.min(CAP,(14+44*q)*many/pay); this.spawn=(1.15-.55*q)/many*pay; for(let i=0;i<n&&alive+i<cap;i++){ const k=this.draw(q); this.add(ZOO[k].size,!this.diff&&this.r()<angry(DARE[this.n]).odds?{sp:k,hp:2.6,v:DASH[this.world],set:{dare:true}}:{sp:k}); } if(this.r()<.05+.05*q&&alive<cap-8){ const a=this.r()*TAU; for(let i=0;i<7;i++) this.add('small',{x:this.x+Math.cos(a)*600+(this.r()-.5)*180,y:this.y+Math.sin(a)*700+(this.r()-.5)*180,v:1.15}); } } }
 if(this.elite<TIMES.length&&this.t>TIMES[this.elite]){ const i=this.elite++, size=i%2?'medium':'large', E=this.add(size,{hp:size==='large'?3.2:5.4,scale:1.35,atk:1.9,v:1.05,set:{elite:true,xp:12}}); for(let k=0;k<4+this.diff;k++) this.add(size==='large'?'medium':'small',{x:E.x+(this.r()-.5)*190,y:E.y+(this.r()-.5)*190,hp:GUARD.hp,atk:GUARD.atk,v:GUARD.v,scale:1.08,set:{pack:true}}); this.say('warn',{text:`정예! ${E.title}`}); }
 if((this.horn||0)<PACKS.length&&this.t>PACKS[this.horn||0]){ this.horn=(this.horn||0)+1; this.horde(); }
-if(this.t>=TIME&&!this.boss){ this.mobs=this.mobs.filter(m=>{ const k=Math.hypot(m.x-this.x,m.y-this.y)<420; if(!k) this.say('gone',{id:m.id}); return k; }); const K=this.cast.king, Q=ZOO[K.sp]||ZOO.golem, hp=KING.hp[this.diff]*(15+this.diff*2)*[.8,1.35,1.8][K.rank]/this.mood.hp/Q.hp; this.boss=this.add('large',{sp:K.sp,hp,d:520,scale:[1.9,2.4,2.7][K.rank],atk:[1.35,1.5,1.7][K.rank]/Q.atk,v:.95/Q.v**.6,set:{boss:true,art:K.art,rank:K.rank,xp:0,skill:1.8,cast:0,pct:KING.pct[this.diff][K.rank]*(this.n<4?.35+.16*this.n:1)}}); this.say('boss',{name:K.name,rank:K.rank}); }
+if(this.t>=TIME&&!this.boss){ this.mobs=this.mobs.filter(m=>{ const k=Math.hypot(m.x-this.x,m.y-this.y)<420; if(!k) this.say('gone',{id:m.id}); return k; }); const K=this.cast.king, Q=ZOO[K.sp]||ZOO.golem, hp=KING.hp[this.diff]*(15+this.diff*2)*[.8,1.35,1.8][K.rank]/this.mood.hp/Q.hp; this.boss=this.add('large',{sp:K.sp,hp,d:520,scale:[1.9,2.4,2.7][K.rank],atk:[1.35,1.5,1.7][K.rank]*KING.atk[this.diff]/Q.atk,v:.95/Q.v**.6,set:{boss:true,art:K.art,rank:K.rank,xp:0,skill:1.8,cast:0,pct:KING.pct[this.diff][K.rank]*(this.n<4?.35+.16*this.n:1)}}); this.say('boss',{name:K.name,rank:K.rank}); }
 if(this.boss&&this.t>TIME){ this.spawn-=dt; if(this.spawn<=0&&this.mobs.length<16){ this.spawn=1.4; this.add(this.r()<.7?'small':'medium'); } }
 }
 // 몹 움직임: 쫓아오고, 서로 밀어내고, 닿으면 때림
