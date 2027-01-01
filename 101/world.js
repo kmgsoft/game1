@@ -172,7 +172,7 @@ watch(){ const L=this.wl?.length?this.wl:(this.wl=[...this.list]); for(let n=0;n
 // 시간 흐르기
 step(dt){
 this.t+=dt; this.acc=Math.min(.034,this.acc+dt); while(this.acc>=1/60){ this.acc-=1/60; this.phys.timestep=1/60; this.phys.step(); this.crash(); }
-for(const B of this.list) if(!B.fixed&&!B.rb.isSleeping()){ this.pose(B); if(B.mesh.position.y<-12){ this.kill(B); this.judge(B.O,[B.mesh.position.x,0,B.mesh.position.z]); } }
+this.live=0; for(const B of this.list) if(!B.fixed&&!B.rb.isSleeping()){ { const v=B.rb.linvel(), w=B.rb.angvel(); if(v.x*v.x+v.y*v.y+v.z*v.z+.05*(w.x*w.x+w.y*w.y+w.z*w.z)>.003) this.live++; } this.pose(B); if(B.mesh.position.y<-12){ this.kill(B); this.judge(B.O,[B.mesh.position.x,0,B.mesh.position.z]); } }
 for(const e of this.later) e.t-=dt; if(this.later.length){ const go=this.later.filter(e=>e.t<=0); this.later=this.later.filter(e=>e.t>0); go.forEach(e=>e.f()); } // 밀린 일은 한 화면에 6ms어치만. 남으면 다음 화면으로 (폭발이 겹쳐도 안 멈추게)
 for(const t=performance.now();this.jobs.length;){ this.jobs.shift()(); if(performance.now()-t>6) break; }
 if(this.hang>0&&(this.hang-=dt)<=0){ this.hang=0; this.loose(); } this.watch(); this.heat.step(dt); this.bits.step(dt); this.fx.step(dt); this.sweep(dt);
@@ -203,10 +203,10 @@ ash(p,n){ for(let i=0;i<n;i++) this.one('shard',p.map(q=>q+rnd(-.12,.12)),[rnd(-
 water(p,n){ for(let i=0;i<n;i++) this.one('drop',p,[rnd(-1.3,1.3),rnd(1.5,3.6),rnd(-1.3,1.3)],[.05,.05,.05].map(q=>q*rnd(.6,1.5)),'#9fd8f0',{life:rnd(.8,1.6),fly:1}); }
 beans(p){ for(let i=0;i<60;i++) this.one('shard',p,[rnd(-1.6,1.6),rnd(.5,3),rnd(-1.6,1.6)],[.016,.012,.012],'#3a2214'); }
 step(dt){
-const W=this.W; for(const k in this.S){ const S=this.S[k]; let dirty=false; const lim=k==='glow'?99:1; for(let i=0;i<S.n;i++){ const b=S.P[i]; if(!b) continue; if(b.rest){ if((i+W.tick)%24===0){ const h=W.phys.castRay(new RAPIER.Ray(V(b.x,b.y+.02,b.z),V(0,-1,0)),.09,true); if(!h){ b.rest=false; b.vy=0; } } else continue; }
+const W=this.W; W.bitm=false; for(const k in this.S){ const S=this.S[k]; let dirty=false; const lim=k==='glow'?99:1; for(let i=0;i<S.n;i++){ const b=S.P[i]; if(!b) continue; if(b.rest){ if((i+W.tick)%24===0){ const h=W.phys.castRay(new RAPIER.Ray(V(b.x,b.y+.02,b.z),V(0,-1,0)),.09,true); if(!h){ b.rest=false; b.vy=0; } } else continue; }
 b.life-=dt; if(b.life<=0){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(b.leaf){ const q=Math.exp(-dt*2.2); b.vx=b.vx*q+Math.sin(W.t*3+i)*dt*2; b.vz=b.vz*q+Math.cos(W.t*2.6+i*2)*dt*2; b.vy=Math.max(-.9,b.vy-6*dt); } else if(b.rise){ b.vx+=Math.sin(W.t*9+i)*dt*3; b.vz+=Math.cos(W.t*8+i*2)*dt*3; b.vy*=1-dt*.7; } else b.vy+=W.grav*dt*(b.fly&&k==='glow'?.6:1);
 const l=Math.hypot(b.vx,b.vy,b.vz)*dt; if(l>1e-6&&k!=='glow'){ const h=W.phys.castRayAndGetNormal(new RAPIER.Ray(V(b.x,b.y,b.z),V(b.vx*dt/l,b.vy*dt/l,b.vz*dt/l)),l+.006,true); if(h&&h.timeOfImpact>0){ const n=h.normal, d=b.vx*n.x+b.vy*n.y+b.vz*n.z; if(d<0){ const e=b.leaf?1:1.32; b.vx=(b.vx-n.x*d*e)*.6; b.vy=(b.vy-n.y*d*e)*.6; b.vz=(b.vz-n.z*d*e)*.6; } b.w*=.5; b.w2*=.5; if(k==='drop') b.life=Math.min(b.life,.12); if(n.y>.5&&Math.hypot(b.vx,b.vy,b.vz)<.5){ b.rest=true; b.y+=Math.max(0,h.timeOfImpact*(b.vy<0?0:0)); if(b.leaf){ b.rx=-Math.PI/2; b.ry=0; b.y+=.003; } } } else if(h){ b.rest=true; } }
-b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; if(b.y<-8){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(!b.rest){ b.rx+=b.w*dt; b.rz+=b.w2*dt; } this.q.setFromEuler(this.e.set(b.rx,b.ry,b.rz)); const f=b.life<.25?b.life*4:1; M4.compose(A.set(b.x,b.y,b.z),this.q,ONE.set(b.s[0]*f,b.s[1]*f,b.s[2]*f)); S.I.setMatrixAt(i,M4); dirty=true; } if(dirty) S.I.instanceMatrix.needsUpdate=true; } W.tick=(W.tick||0)+1;
+b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; if(b.y<-8){ S.P[i]=null; S.I.setMatrixAt(i,Z0); dirty=true; continue; } if(!b.rest){ b.rx+=b.w*dt; b.rz+=b.w2*dt; } this.q.setFromEuler(this.e.set(b.rx,b.ry,b.rz)); const f=b.life<.25?b.life*4:1; M4.compose(A.set(b.x,b.y,b.z),this.q,ONE.set(b.s[0]*f,b.s[1]*f,b.s[2]*f)); S.I.setMatrixAt(i,M4); dirty=true; } if(dirty){ S.I.instanceMatrix.needsUpdate=true; W.bitm=true; } } W.tick=(W.tick||0)+1;
 }
 free(){ for(const k in this.S){ const I=this.S[k].I; this.W.scene.remove(I); I.geometry.dispose(); I.material.dispose(); I.dispose(); } }
 }
