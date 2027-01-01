@@ -312,4 +312,4 @@ garden_hose_wall_mounted_01|호스 걸이|42000|metal|4|8|
 large_iron_gate|철문|3800000|rust|190|18|
 large_castle_door|성문|12000000|wood|260|18|
 vintage_day_bed|낮잠 침대|1300000|fabric|48|15|m`;
-for(const l of T.split('\n')){ const [id,n,p,mat,kg,k,f,...x]=l.split('|'), o={}; if(f==='l') o.loose=1; if(f==='m') o.mov=1; for(const q of x){ const [a,v]=q.split('='); if(a==='k') o.k=+v; if(a==='f') o.fx=v; if(a==='i'){ o.in=v; o.ic={conc:'#4a3222',bark:'#c8a878',granite:'#a8a29a',cer:'#f0ece4',rust:'#6a5a30',brick:'#b8846a',plaster:'#e8e0d0'}[v]; } } SC[id]??=[n,+p,mat,+kg,+k,o]; }
+for(const l of T.split('\n')){ const [id,n,p,mat,kg,k,f,...x]=l.split('|'), o={}; if(f==='l') o.loose=1; if(f==='m') o.mov=1; for(const q of x){ const [a,v]=q.split('='); if(a==='k') o.k=+v; if(a==='f') o.fx=v; if(a==='i'){ o.in=v; o.ic={conc:'#4a3222',bark:'#c8a878',granite:'#a8a29a',cer:'#f0ece4',rust:'#6a5a30',brick:'#b8846a',plaster:'#e8e0d0'}[v]; } } if(/boulder|rock_|stump/.test(id)) o.hp=.3; SC[id]??=[n,+p,mat,+kg,+k,o]; }

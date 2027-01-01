@@ -183,7 +183,7 @@ let n=0; const tight=this.list.size>(this.n0||1e9)+LIM.max; for(const B of [...t
 }
 // 너무 많아지면 오래된 작은 조각부터 스르르 치움
 sweep(dt){ this.junk=this.junk.filter(B=>!B.dead); const wall=this.list.size-(this.n0||1e9)-LIM.max; let over=Math.max(this.junk.length-LIM.junk,wall); if(over>0){ const hard=wall>0||over>LIM.junk*.5; for(const B of this.junk){ if(over<=0) break; if(B.fade){ over--; continue; } if(wall<60&&!B.O.done&&B.vol>B.O.v*.2) continue; if(this.t-B.born>(hard?.25:1.2)&&(B.vol<.03||hard)){ B.fade=1; over--; } } } for(const B of this.junk) if(B.fade&&!B.dead){ B.fade-=dt*2.2; if(B.fade<=0) this.kill(B); else B.mesh.scale.setScalar(Math.max(.01,B.fade)); } }
-clear(){ for(const B of [...this.list]) this.kill(B); for(const m of this.statics){ this.scene.remove(m); m.geometry.dispose(); if(m.userData.own) m.material.dispose(); m.dispose?.(); } this.bits.free(); this.fx.free(); this.crackG.dispose(); for(const m of this.crackM){ m.map.dispose(); m.dispose(); } this.phys.free(); }
+clear(){ for(const B of [...this.list]) this.kill(B); for(const m of this.statics){ this.scene.remove(m); m.geometry.dispose(); if(m.userData.own){ if(m.material.map?.isCanvasTexture) m.material.map.dispose(); m.material.dispose(); } m.dispose?.(); } this.bits.free(); this.fx.free(); this.crackG.dispose(); for(const m of this.crackM){ m.map.dispose(); m.dispose(); } this.phys.free(); }
 }
 const V4={x:0,y:0,z:0,w:1};
 // 자국 그림. k=0 눌린 자국, 1 허옇게 팬 자국
