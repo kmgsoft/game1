@@ -1,6 +1,6 @@
 // 부서지는 세상: 물건은 덩어리들의 묶음. 맞은 덩어리만 쪼개 떼어내고, 받침이 끊기면 남은 쪽이 무너짐
 import * as T from './lib/lib.js';
-import {clip,shatter,measure,bound,sub,add,dot,len,unit,cross} from './cut.js'; import {press} from './bend.js'; import {Heat} from './chem.js'; import {RL,REAL,Gc,weigh,toll,sink} from './real.js';
+import {clip,shatter,measure,bound,sub,add,dot,len,unit,cross} from './cut.js'; import {press} from './bend.js'; import {Heat} from './chem.js'; import {kin} from './scan.js'; import {RL,REAL,Gc,weigh,toll,sink} from './real.js';
 import {MAT,mats,mesh} from './look.js';
 const {RAPIER}=T, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), V=(x,y,z)=>({x,y,z}), Q=new T.Quaternion(), A=new T.Vector3(), M4=new T.Matrix4(), ONE=new T.Vector3(1,1,1);
 export const LIM={junk:130,bit:700,max:150}; // max: 판 시작 때보다 더 생겨도 되는 물체 수의 천장
@@ -80,7 +80,7 @@ const m=MAT[c.mat], R=this.bore(E,o,r,m); if(o.k==='joint'){ free.push(c); retur
 }
 // 운동량 나눔: 무거운 물건은 꿈쩍만, 가벼운 물건은 도구에 밀려 날아감
 push(B,p,d,J,v,M){ if(B.fixed||B.dead) return; const m=J/Math.max(.1,v), dv=Math.min(v,22,1.25*J/(M+m)), I=M*dv; B.rb.applyImpulseAtPoint(V(d[0]*I,Math.max(-.2,d[1])*I,d[2]*I),V(...p),true); }
-bit(c,F,o={}){ const k={...chunk(F,c.mat,c.col,c.ic),inn:c.inn,hp:(c.hp||1)*.75,dn:c.dn,sub:1,tg:c.tg,gid:c.gid,lo:c.lo,ds:c.ds,up:c.up,thin:c.thin,h:null,...o}; if(c.an) k.an=c.hg?'?':k.a[1]<=c.a[1]+.01; k.hg=c.hg; if(c.T>60){ k.T=c.T; this.heat.hot.add(k); } return k; }
+bit(c,F,o={}){ const k={...chunk(F,c.mat,c.col,c.ic),sk:kin(c),inn:c.inn,hp:(c.hp||1)*.75,dn:c.dn,sub:1,tg:c.tg,gid:c.gid,lo:c.lo,ds:c.ds,up:c.up,thin:c.thin,h:null,...o}; if(c.an) k.an=c.hg?'?':k.a[1]<=c.a[1]+.01; k.hg=c.hg; if(c.T>60){ k.T=c.T; this.heat.hot.add(k); } return k; }
 // 거미줄 금: 맞은 점에서 뻗는 금과 둘레를 도는 금. 가운데는 쏟아지고 바깥 조각은 틀에 물려 남음
 web(c,P,o,R,free,screen){
 const [U,W,N]=o.A, at=[0,0,0], u=Math.min(U.hi-.004,Math.max(U.lo+.004,dot(P,U.d))), w=Math.min(W.hi-.004,Math.max(W.lo+.004,dot(P,W.d))), n0=(N.lo+N.hi)/2; for(let i=0;i<3;i++) at[i]=U.d[i]*u+W.d[i]*w+N.d[i]*n0; const k=Math.round(rnd(9,13)), A=Array.from({length:k},(_,i)=>(i+rnd(-.3,.3))/k*Math.PI*2), dir=a=>add(U.d.map(q=>q*Math.cos(a)),W.d,Math.sin(a)), id=this.cid=(this.cid||0)+1, r1=rnd(.03,.05)+o.z*.02, r2=Math.max(r1*2.4,Math.min(R*.5,o.z*.3)); c.kids=[]; const dead=screen&&c.mat==='glow';
@@ -133,14 +133,6 @@ judge(O,p){ if(O.done) return; let m=0; for(const B of this.list) if(B.O===O&&B.
 ash(B,c){ const p=this.toW(B,c.c); this.bits.ash(p,Math.min(14,4+Math.cbrt(c.v)*40)); const O=B.O, v=B.fixed?V(0,0,0):B.rb.linvel(), a=B.fixed?V(0,0,0):B.rb.angvel(); this.regroup(B,B.L.filter(q=>q!==c),new Set([c]),c.c,[0,0,0],v,a); this.wake(p,1); this.judge(O,p); }
 // 합선: 전기는 쇠를 타고만 흐름. 닿아 있는 쇠 부품 끝에서도 불똥이 튐 (플라스틱·나무·유리는 안 통함)
 current(p){ const S=new Set(), Q=[...this.around(p,.35)].filter(B=>B.L.some(c=>MAT[c.mat].spark)); let n=0; while(Q.length&&n<4){ const B=Q.shift(); if(S.has(B)||B.dead) continue; S.add(B); n++; const M=B.L.filter(c=>MAT[c.mat].spark), q=this.toW(B,M[Math.floor(Math.random()*M.length)].c); this.later.push({t:.05+n*.09,f:()=>{ this.bits.spark(q,[0,1,0],8); this.heat.warm(q,120,.2); }}); for(const X of this.around(q,.25)) if(!S.has(X)&&X.L.some(c=>MAT[c.mat].spark)) Q.push(X); } }
-// 레일건: 쇠구슬이 직선으로 뚫고 지나감. 뚫을 때마다 에너지가 줄고, 한 화면에 하나씩만 계산
-rail(o,d,E,n=0){ const h=this.ray(o,d,40); if(!h) return [o[0]+d[0]*30,o[1]+d[1]*30,o[2]+d[2]*30]; if(!h.B){ this.fx.puff(h.p,'#b8b0a4',.8,4); this.bits.spark(h.p,d,20); this.say('boom2',{p:h.p}); return h.p; } const give=Math.min(E,9000); this.hit(h.p,d,{m:.05,v:Math.sqrt(2*give/.05),r:.035,E:give,pierce:1},h.B); this.bits.spark(h.p,d.map(v=>-v),9); if(E-give>2000&&n<9) this.jobs.push(()=>this.rail(h.p.map((v,i)=>v+d[i]*.07),d,E-give,n+1)); return h.p; }
-// 레이저: 에너지를 한 점에 쏟아 달구고 자름
-beam(h,d,J){ if(h.B&&!h.B.dead) this.harm(h.B,h.p,d,{m:.001,v:.1,r:.02,E:J,cut:15000},'laser'); this.heat.warm(h.p,380,.16); if(Math.random()<.5) this.bits.spark(h.p,d,2); if(Math.random()<.3) this.fx.puff(h.p,'#6a6662',.22,1,1.2); }
-// 음파: 압력이 거리 제곱으로 약해짐. 깨지기 쉬운 것만 공명해서 깨지고 가벼운 건 밀려남
-sonic(o,d,R){ const L=[...this.around(o,R)].map(B=>{ const q=this.toW(B,B.L[0].c), v=[q[0]-o[0],q[1]-o[1],q[2]-o[2]], l=len(v)||1; return [B,q,v.map(a=>a/l),l]; }).filter(([,,v])=>dot(v,d)>.55).sort((a,b)=>a[3]-b[3]).slice(0,70); for(const [B,q,v,l] of L) this.jobs.push(()=>{ if(B.dead) return; const P=90/(1+l*l*.25), c=B.L.find(c=>MAT[c.mat].brit&&!c.nc); if(c) this.harm(B,this.toW(B,c.c),v,{m:.05,v:6,r:.05,E:P},'sonic'); if(!B.dead&&!B.fixed){ const M=Math.max(.05,B.rb.mass()), S=B.O.size*B.O.size*.3, k=Math.min(9,420*S/(1+l*l*.4)/M); B.rb.applyImpulse(V(v[0]*k*M,(v[1]*.4+.25)*k*M,v[2]*k*M),true); } }); }
-// 중력 뒤집기: 잠깐 위로 떨어졌다가 원래대로 쏟아짐
-flip(t=1.6){ const g=this.g0||=this.grav, set=v=>{ this.grav=v; this.phys.gravity={x:0,y:v,z:0}; for(const B of this.list) if(!B.fixed) B.rb.wakeUp(); }; set(-g*.55); this.later.push({t,f:()=>set(g)}); }
 // 물건마다 터지는 재미
 magic(k,p,O){ const b=this.bits, f=this.fx; if(k==='water') this.later.push(...Array.from({length:26},(_,i)=>({t:i*.05,f:()=>{ b.water(p,3); if(i%4===0) this.heat.cool(p,1.1,200); }}))); else if(k==='spark'){ b.spark(p,[0,1,0],24); f.puff(p,'#444',.5,4); this.heat.warm(p,150+Math.random()*420,.4); for(const t of[.25,.6,1.1]) this.later.push({t,f:()=>b.spark(p,[0,1,0],9)}); this.current(p); } else if(k==='paper') b.paper(p,26); else if(k==='money') b.paper(p,34,'#6fae72'); else if(k==='feather') b.paper(p,30,'#ffffff'); else if(k==='fog') this.later.push(...Array.from({length:22},(_,i)=>({t:i*.06,f:()=>f.puff([p[0]+rnd(-.3,.3),p[1],p[2]+rnd(-.3,.3)],'#f4f8fa',.9,2,1.4)}))),this.heat.cool(p,2.2,500); else if(k==='beans') b.beans(p); else if(k==='boom2'){ this.later.push({t:.1,f:()=>this.boom(p,.8,1500)}); } else if(k==='boom'){ this.later.push({t:.12,f:()=>this.boom(p,2.6,16000)}); } this.say('magic',{k,p}); }
 // 폭발: 에너지가 공처럼 퍼져 거리 제곱만큼 약해지고, 넓은 면일수록 많이 받음
@@ -153,7 +145,8 @@ if(!B.dead&&!B.fixed){ const M=Math.max(.02,B.rb.mass()), k=Math.min(1,10*M/(Mat
 // 안 깨졌을 때 남는 자국: 벽·돌은 허옇게 팬 자국, 나무·플라스틱은 눌린 자국
 scar(B,c,P,d,s){ let n=null,t=1e9; for(const f of c.F){ if(dot(f.n,d)>-.05) continue; const q=Math.abs(dot(f.n,sub(P,f.p[0]))); if(q<t){ t=q; n=f.n; } } if(!n||t>.03||MAT[c.mat].brit) return; (c.sc||=[]).push({p:add(add(P,n,-dot(n,P)+dot(n,c.F.find(f=>f.n===n).p[0])),n,.0015),n,r:rnd(6),s:Math.min(s*1.6,frame(c)[1].s*.8),k:/conc|plaster|brick|granite/.test(c.mat)?1:0}); this.skin(B); }
 // 시작 전에 물건들을 제자리에 앉힘 (이때는 안 깨짐)
-settle(){ this.phys.step(); for(const B of this.list) if(B.O.hung) for(const c of B.L){ c.hg=1; if(c.an) c.an=this.held(B,c); } const S=[...this.list].filter(B=>!B.fixed); for(const B of S) B.rb.wakeUp(); for(let i=0;i<110;i++){ this.phys.step(); for(const B of S){ const v=B.rb.linvel(), l=Math.hypot(v.x,v.y,v.z); if(l>.6) B.rb.setLinvel(V(v.x*.6/l,v.y*.6/l,v.z*.6/l),true); if(i<40){ const w=B.rb.angvel(); B.rb.setAngvel(V(w.x*.5,w.y*.5,w.z*.5),true); } } } for(const B of S){ this.pose(B); B.rb.setLinvel(V(0,0,0),false); B.rb.setAngvel(V(0,0,0),false); B.rb.sleep(); B.pv=null; } this.n0=this.list.size; }
+// 첫 계산 전에 반드시 깨움. 자는 채로 첫 계산을 하면 서로 닿은 걸 못 알아채서 책상 위 물건이 상판 속으로 빠짐
+settle(){ for(const B of this.list) if(!B.fixed) B.rb.wakeUp(); this.phys.step(); for(const B of this.list) if(B.O.hung) for(const c of B.L){ c.hg=1; if(c.an) c.an=this.held(B,c); } const S=[...this.list].filter(B=>!B.fixed); for(const B of S) B.rb.wakeUp(); for(let i=0;i<110;i++){ this.phys.step(); for(const B of S){ const v=B.rb.linvel(), l=Math.hypot(v.x,v.y,v.z); if(l>.6) B.rb.setLinvel(V(v.x*.6/l,v.y*.6/l,v.z*.6/l),true); if(i<40){ const w=B.rb.angvel(); B.rb.setAngvel(V(w.x*.5,w.y*.5,w.z*.5),true); } } } for(const B of S){ this.pose(B); B.rb.setLinvel(V(0,0,0),false); B.rb.setAngvel(V(0,0,0),false); B.rb.sleep(); B.pv=null; } this.n0=this.list.size; }
 // 감시: 잠든 물체가 아무것도 안 닿고 있으면 깨워서 떨어뜨림 (몇 개씩 돌아가며 봄)
 watch(){ const L=this.wl?.length?this.wl:(this.wl=[...this.list]); for(let n=0;n<5&&L.length;n++){ const B=L.pop(); if(B.dead||B.fixed||!B.rb.isSleeping()) continue; let t=false; for(let i=0;i<B.rb.numColliders()&&!t;i++) this.phys.contactPairsWith(B.rb.collider(i),()=>{ t=true; }); if(!t) B.rb.wakeUp(); } }
 // 시간 흐르기
