@@ -1,0 +1,45 @@
+import * as T from './lib/three.js';
+import {SHADE} from './person.js';
+// 파티 포메라니안: 까만 얼굴, 하얀 목과 앞가슴, 등에 까만 안장 무늬, 하얀 엉덩이, 까맣고 흰 털이 섞인 꼬리. 얇은 껍질을 여러 겹 겹쳐 긴 털을 만듦
+const LAYERS=24;
+const VERT=`attribute float layer; attribute float hair; attribute float part; uniform vec3 wind; varying vec3 vP; varying vec3 vN; varying float vL; varying float vPart; varying vec3 vV;
+void main(){ vec3 n=normalize(normal); float clump=.72+.28*sin(position.x*61.+sin(position.z*47.)*2.)*sin(position.y*53.+position.z*39.); float len=hair*clump; vec4 w=modelMatrix*vec4(position+n*len*layer,1.); w.xyz+=(wind-vec3(0.,.62,0.))*len*layer*layer; vP=position; vN=normalize(mat3(modelMatrix)*n); vL=hair<.001?0.:layer; vPart=part; vV=normalize(cameraPosition-w.xyz); if(hair<.001&&layer>0.) w=vec4(0.); gl_Position=projectionMatrix*viewMatrix*w; }`;
+const FRAG=`uniform vec3 amb; uniform vec3 sun; uniform vec3 sunDir; varying vec3 vP; varying vec3 vN; varying float vL; varying float vPart; varying vec3 vV;
+float hash(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+// 1=흰 털, 0=까만 털. part: 0 몸통, 1 얼굴·귀, 2 다리, 3 꼬리
+float coat(float r){ float n=(r-.5)*.022+sin(vP.x*38.+vP.y*21.)*.010+sin(vP.y*90.+vP.x*70.)*.006; if(vPart<.5){ float saddle=smoothstep(-.115,-.09,vP.z+n)*(1.-smoothstep(.03,.055,vP.z+n))*smoothstep(.17,.205,vP.y+n); float tip=(1.-smoothstep(-.19,-.17,vP.z+n))*smoothstep(.315,.33,vP.y+n); return 1.-max(saddle,tip); } if(vPart<1.5){ float m=smoothstep(.052,.075,vP.z)*(1.-smoothstep(.022,.034,abs(vP.x)))*(1.-smoothstep(-.012,.0,vP.y)); return m*(.05+.30*smoothstep(.028,.044,-vP.y))+.012*smoothstep(.4,1.,vL); } if(vPart<2.5) return 1.; float q=sin(vP.x*150.)*.5+sin(vP.x*83.+vP.z*60.+2.)*.5; return clamp(.10+.72*smoothstep(-.55,.75,q+(r-.5)*.5)*smoothstep(.05,.75,vL),0.,.86); }
+void main(){ vec3 c=vP*380.; float r=hash(floor(c)); if(vL>0.){ float d=length(fract(c)-.5); if(r<vL*.26||d>mix(.85,.30,vL)) discard; }
+float w=coat(hash(floor(c*.5)+3.)); vec3 col=mix(vec3(.013,.011,.012),vec3(.84,.81,.77),w); col*=mix(.90,1.08,r); col=mix(col,col*vec3(1.5,1.2,1.05),(1.-w)*vL*.5); float ao=mix(.55+.22*w,1.,smoothstep(0.,.7,vL)); vec3 n=normalize(vN); float side=max(0.,dot(n,sunDir)*.6+.4); vec3 light=amb*(.62+.38*n.y)+sun*side; float rim=pow(1.-max(0.,dot(n,vV)),3.)*vL; gl_FragColor=vec4(col*light*ao*1.25+light*rim*mix(.022,.10,w),1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+const SHV=`attribute float hair; uniform vec3 sunDir; uniform float ground; void main(){ vec4 w=modelMatrix*vec4(position+normalize(normal)*hair*.55,1.); w.xyz-=sunDir*max(0.,w.y-ground)/sunDir.y; w.y=ground+.02; gl_Position=projectionMatrix*viewMatrix*w; }`;
+// 털 달린 둥근 덩어리 여러 개를 한 묶음으로 (덩어리=[중심, 반지름 셋, 털 길이, 기울기, 세밀함])
+function clump(balls,part,mat){
+const P=[], N=[], H=[], I=[]; for(const [c,r,hair,rot=[0,0,0],seg=22] of balls){ const g=new T.SphereGeometry(1,seg,Math.round(seg*.7)), m=new T.Matrix4().compose(new T.Vector3(...c),new T.Quaternion().setFromEuler(new T.Euler(...rot)),new T.Vector3(...r)); g.applyMatrix4(m); const b=P.length/3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for(let i=0;i<g.attributes.position.count;i++) H.push(hair); I.push(...Array.from(g.index.array,i=>i+b)); }
+const g=new T.InstancedBufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T.Float32BufferAttribute(N,3)); g.setAttribute('hair',new T.Float32BufferAttribute(H,1)); g.setAttribute('part',new T.Float32BufferAttribute(H.map(()=>part),1)); g.setIndex(I); g.setAttribute('layer',new T.InstancedBufferAttribute(new Float32Array(LAYERS).map((_,i)=>i/(LAYERS-1)),1)); g.instanceCount=LAYERS; const m=new T.Mesh(g,mat); m.frustumCulled=false; if(mat.shade){ const f=new T.BufferGeometry(); for(const k of['position','normal','hair']) f.setAttribute(k,g.getAttribute(k)); f.setIndex(g.index); const o=new T.Mesh(f,mat.shade); o.frustumCulled=false; o.renderOrder=1; m.add(o); } return m;
+}
+export class Dog{
+constructor(){
+const U=this.uni={amb:{value:new T.Vector3(1,1,1)},sun:{value:new T.Vector3()},sunDir:{value:new T.Vector3(.42,.55,.72).normalize()},wind:{value:new T.Vector3()},ground:{value:0},dark:{value:.4}}, fur=new T.ShaderMaterial({uniforms:U,vertexShader:VERT,fragmentShader:FRAG}); fur.shade=new T.ShaderMaterial({uniforms:U,vertexShader:SHV,fragmentShader:'uniform float dark; void main(){ gl_FragColor=vec4(0.,0.,0.,dark); }',...SHADE}); this.root=new T.Group(); this.body=new T.Group(); this.root.add(this.body);
+this.body.add(clump([[[0,.255,-.02],[.084,.088,.155],.064],[[0,.275,.095],[.085,.092,.07],.072],[[0,.245,-.135],[.08,.085,.062],.07],[[0,.225,.125],[.06,.07,.05],.05]],0,fur));
+// 머리: 볼 옆으로 늘어진 긴 털, 작고 둥근 귀, 짧은 주둥이
+this.head=new T.Group(); this.head.position.set(0,.385,.17); this.body.add(this.head); this.head.add(clump([[[0,.01,0],[.076,.07,.07],.026],[[-.05,-.02,-.012],[.036,.045,.04],.05],[[.05,-.02,-.012],[.036,.045,.04],.05],[[0,-.022,.066],[.028,.022,.034],.007,[0,0,0],16],[[-.054,.075,-.01],[.024,.03,.013],.014,[.15,0,.35],14],[[.054,.075,-.01],[.024,.03,.013],.014,[.15,0,-.35],14]],1,fur));
+const rim=new T.MeshLambertMaterial({color:0x3a2a22}), shiny=new T.MeshPhongMaterial({color:0x0b0908,shininess:120,specular:0xffffff}), eye=new T.MeshPhongMaterial({color:0x2c150a,shininess:180,specular:0xffffff}); const ball=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{ const o=new T.Mesh(new T.SphereGeometry(r,16,12),m); o.position.set(x,y,z); o.scale.set(sx,sy,sz); this.head.add(o); return o; };
+ball(.0125,0,-.012,.1,shiny,1.15,.85,.8); for(const s of[-1,1]){ ball(.0158,s*.032,.012,.0745,rim); ball(.0138,s*.032,.012,.0775,eye); ball(.0033,s*.032+.0045,.018,.0905,new T.MeshBasicMaterial({color:0xffffff})); }
+this.tongue=new T.Mesh(new T.SphereGeometry(.011,12,8),new T.MeshLambertMaterial({color:0xd9626e})); this.tongue.scale.set(1,.35,1.6); this.tongue.position.set(0,-.046,.09); this.head.add(this.tongue);
+this.tail=new T.Group(); this.tail.position.set(0,.31,-.165); this.body.add(this.tail); this.tail.add(clump([[[0,.05,.0],[.026,.06,.03],.085,[.35,0,0],18],[[0,.09,.035],[.024,.035,.045],.085,[.2,0,0],18]],3,fur));
+this.legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([x,z])=>{ const g=new T.Group(); g.position.set(x*.048,.19,z*.105-(z<0?.02:-.01)); g.add(clump([[[0,-.045,0],[.026,.06,.03],.018,[0,0,0],14],[[0,-.12,.004],[.017,.055,.018],.007,[0,0,0],12],[[0,-.168,.012],[.02,.016,.027],.006,[0,0,0],12]],2,fur)); this.body.add(g); return g; });
+}
+// 달리기·점프·드리프트·매달리기·잡힘 자세
+pose(s,dt){
+const v=s.speed, q=Math.min(1,v/2.6), on=s.ground&&!s.hold, air=!s.ground&&!s.hang&&!s.hold, k=1-Math.exp(-dt*12), t=performance.now()/1000, turn=Math.atan2(Math.sin(s.a-(this.pa??s.a)),Math.cos(s.a-(this.pa??s.a)))/Math.max(.004,dt); this.pa=s.a; this.turn=(this.turn||0)+(Math.max(-6,Math.min(6,turn))-(this.turn||0))*k; this.run=(this.run||0)+dt*(v>.15?7+v*3.9:0); const r=this.run, B=this.body, go=(o,p,val,kk=k)=>{ o[p]+=(val-o[p])*kk; }, wig=s.hold?Math.sin(t*26)*.35:0;
+if(this.wasAir&&s.ground) this.squash=Math.min(.32,.09+this.fall*.045); this.wasAir=!s.ground; this.fall=s.ground?this.fall||0:Math.max(0,-s.vy); this.squash=(this.squash||0)*Math.exp(-dt*13); this.lift=(this.lift||0)+((s.y-(this.py??s.y)>.02&&s.ground?0:0)-(this.lift||0))*k; this.yy=s.ground&&Math.abs(s.y-(this.yy??s.y))<.3?(this.yy??s.y)+(s.y-(this.yy??s.y))*(1-Math.exp(-dt*22)):s.y;
+this.root.position.set(s.x,this.yy,s.z); this.root.rotation.y=s.a; go(B.rotation,'z',s.hold?wig:-this.turn*.075*Math.min(1,v/2.8)*(s.drift?1.7:1)); go(B.rotation,'y',s.drift?s.drift*(.62+.03*Math.sin(t*38)):0); go(B.rotation,'x',s.hold?-1.0:s.hang?-1.15:air?-s.vy*.085:s.skid>0?.30:s.drift&&on?.07:Math.sin(r)*.11*q-(s.boost>0?.10:0)); B.position.y=s.drift&&on?-.035+.004*Math.sin(t*41):on?Math.max(0,Math.sin(r+.6))*.05*q+(v<.2?Math.sin(t*2.4)*.0025:0)-(s.wet>0?.09:0):0; B.scale.set(1+this.squash*.6,1-this.squash,1+this.squash*.5);
+const gait=[0,.45,Math.PI*.95,Math.PI*1.2], stiff=s.skid>0||s.drift; this.legs.forEach((g,n)=>{ go(g.rotation,'x',s.hold?Math.sin(t*24+n*1.7)*.9:s.hang?(n<2?-1.5:.5+Math.sin(t*20+n)*.6):air?(n<2?-1.15:1.15):s.drift?(n<2?-.62:.5)+.03*Math.sin(t*43+n):s.skid>0?-.7:Math.sin(r+gait[n])*(stiff?.45:1.05)*q,s.hang||air||stiff?k:1); go(g.rotation,'z',s.drift?s.drift*.42+(n%2?.16:-.16):0); });
+go(this.head.rotation,'y',this.turn*.12); go(this.head.rotation,'x',s.bark>0?-.35:s.got.length?.10:-.02+Math.sin(r+1)*.06*q); this.head.rotation.z=v<.2&&!s.hold?Math.sin(t*.7)*.14:0; this.tail.rotation.z=Math.sin(t*(s.got.length?20:11))*.5; this.tongue.visible=!s.got.length; const w=this.uni.wind.value, W=.13; w.set(w.x+(-s.vx*W-w.x)*k,w.y+(-s.vy*.10-w.y)*k,w.z+(-s.vz*W-w.z)*k);
+}
+// 서 있는 자리의 밝기와 햇빛 방향, 그림자 세기
+light([r,g,b],dir,ground){ const l=Math.max(r,g,b), sun=Math.max(0,l-.42), a=this.uni; a.amb.value.set(r,g,b).multiplyScalar(1/(1+sun*1.5)).addScalar(.09).multiplyScalar(1.12); a.sun.value.set(1,.88,.7).multiplyScalar(Math.min(1.15,sun*.6)); a.sunDir.value.copy(dir); a.ground.value=ground; a.dark.value=.18+.34*Math.min(1,Math.max(0,l-.5)/.7); }
+free(){ this.root.removeFromParent(); }
+}
