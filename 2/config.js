@@ -1,5 +1,5 @@
 // 게임2 설정표: 손맛과 난이도 숫자는 전부 여기서만 바꿈 (단위: 미터, 초)
-export const DOG={size:.22,tall:.52,top:3.6,accel:7.5,brake:12,coast:5,turnSlow:8,turnFast:3.1,grip:10,step:.26};
+export const DOG={size:.22,tall:.52,top:3.05,accel:6.6,brake:12,coast:5,turnSlow:8,turnFast:3.1,grip:10,step:.26};
 // 드리프트: 누르고 꺾으면 미끄러지며 급하게 돎. 오래 끌수록 불꽃이 파랑→주황→보라, 놓으면 그만큼 부스트
 export const DRIFT={min:1.7,grip:2.3,turn:2.0,lean:1.6,level:[.55,1.25,2.1],time:[.55,.95,1.45],over:[1.25,1.35,1.45]};
 // 순간 드리프트: 짧게(min초 이상) 꺾었다 놓으면 방귀가 뽕 나가며 튀어 나감. chain초 안에 또 하면 뽕뽕뽕 이어지며 점점 세짐(steps)
@@ -11,7 +11,7 @@ export const JUMP={speed:4.75,cut:.48,up:12,down:17.5,hold:.62,late:.11,early:.1
 export const TURN={dead:.16,gain:1.35,max:1.15,drift:.8,soft:5,rest:1.2,modes:[.65,1,1.6]};
 export const BARK={range:4.2,noise:15,cool:3.2,charm:[2.4,1.5,.8,.35]};
 // 사람: 보는 거리·각도, 걷기·뛰기 속도, 덮치기 거리, 이 높이보다 위에 있으면 못 잡음
-export const MAN={see:10,seeOut:15,angle:1.15,walk:.95,run:2.4,far:2.95,near:2.3,lunge:1.3,lungeTime:.5,grab:.66,high:1.25,tire:13,rest:1.6,lose:1.5,look:4.2,stun:1.5,size:.27};
+export const MAN={see:10,seeOut:15,angle:1.15,walk:.81,run:2.04,far:2.5,near:1.95,lunge:1.3,lungeTime:.5,grab:.66,high:1.25,tire:13,rest:1.6,lose:1.5,look:4.2,stun:1.5,size:.27};
 // 잡혔을 때 버둥거리기: time초 안에 1초당 rate번씩 눌러야 풀림. 한 판에서 잡힐 때마다 다음 값. 사람 손은 보통 6~7번, 아주 빨라야 10번이라 5번째부터는 사실상 못 풂
 export const HOLD={time:2.6,rate:[2.6,4.2,6,8.4,12.5,16]};
 // 굴러다니는 물건: 무게, 반지름, 튀는 정도, 구르는지, 깨지는지, 소리, 난장판 점수

@@ -74,9 +74,11 @@ say(t,o={}){ this.events.push({t,x:this.x,y:this.y,z:this.z,...o}); }
 // i={x,y: 조이스틱(-1~1, y는 앞이 +), drift, jump, bark, nitro}
 update(dt,i){
 if(this.end) return; this.time+=dt; if(this.nitro>0) this.sure=this.time+.35; this.tootT-=dt; this.barkCd-=dt; this.close=Math.max(0,this.close-dt); const press=i.jump&&!this.held; this.held=!!i.jump; if(press) this.buffer=JUMP.early; else this.buffer-=dt;
-if(this.hold) this.struggle(dt,press); else if(this.hang) this.climb(dt); else{ this.fire(i); this.run(dt,i); this.leap(dt,i); this.walls(dt); this.kick(); } if(i.bark&&this.barkCd<=0&&!this.hold) this.bark();
+if(this.hold) this.struggle(dt,press); else if(this.hang) this.climb(dt); else{ this.fire(i); this.run(dt,i); this.leap(dt,i); this.walls(dt); this.kick(); } this.glide(dt); if(i.bark&&this.barkCd<=0&&!this.hold) this.bark();
 this.roll(dt); this.rollers(dt); this.shock=Math.max(0,this.shock-dt); this.base=this.W.base(this.x,this.z,this.y); for(const m of this.men) m.update(dt); this.fly(dt); this.ram(dt); this.goal(dt); if(this.S.limit&&this.time>=this.S.limit&&!this.end) this.finish('late');
 }
+// 눈에 보이는 높이(sy): 계단에서는 층층이 튀지 않고 비탈처럼 미끄러지고, 낮은 턱도 부드럽게 넘음. 부딪힘 계산(y)은 그대로
+glide(dt){ const r=this.ground&&!this.hold?this.W.ramp(this.x,this.z):-1, t=r>=0&&Math.abs(r-this.y)<.35?r-.03:this.y; if(this.sy===undefined||Math.abs(t-this.sy)>.8||this.hold||this.hang) this.sy=t; else{ const on=r>=0&&t!==this.y&&this.slope!==undefined; if(on) this.sy+=t-this.slope; this.sy+=(t-this.sy)*(1-Math.exp(-dt*(this.ground?13:70))); } this.slope=r>=0&&t!==this.y?t:undefined; }
 // 부스터 쓰기: 게이지로 모은 통 하나를 태움
 fire(i){ const press=i.nitro&&!this.nitroHeld; this.nitroHeld=!!i.nitro; if(!press) return; if(this.tanks<1){ this.say('empty'); return; } this.tanks--; this.nitro=NITRO.time; this.boost=NITRO.time; this.boostMul=NITRO.over; this.say('nitro'); }
 // 드리프트로 게이지 채우기

@@ -30,6 +30,6 @@ let item; if(first){ const [,,x,z,y]=[...m.steal].filter(s=>s[4]>2).sort((a,b)=>
 const tight=TIGHT.has(M.theme), [,,tx,tz,ty]=item, who=first?m.who.map(w=>[...w]):[], count=first?0:Math.min(tight?4:m.indoor?6:8,3+Math.floor(q*(tight?1.6:m.indoor?3:4.8)+r()*.7))+(mod.crowd||0), spots=[...m.patrol].filter(p=>Math.hypot(p[0]-sx,p[1]-sz)>13), near=(x,z,a)=>{ const L=spots.filter(p=>Math.hypot(p[0]-x,p[1]-z)>a).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z)); return L[0]; };
 // 하나는 훔칠 것 근처, 하나는 골인 가는 길목, 나머지는 온 맵에 흩어짐
 for(let i=0;i<count;i++){ const p=i===0?near(tx,tz,4):i===1?near(ex*.7+tx*.3,ez*.7+tz*.3,3):spots[Math.floor(r()*spots.length)]||spot(W,r,11); if(p){ const j=spots.indexOf(p); if(j>=0) spots.splice(j,1); who.push([M.who[i%M.who.length],p[0],p[1],p[2]||0]); } }
-const way=walk(sx,sz,tx,tz,0,ty)+walk(tx,tz,ex,ez,ty,0), par=Math.round(10+way/2.4);
+const way=walk(sx,sz,tx,tz,0,ty)+walk(tx,tz,ex,ez,ty,0), par=Math.round(10+way/2.04);
 return {id:M.id,n,name:M.name,line:M.line,floors:M.floors,need:1,items:[item],who,mod,rules:names,way:Math.round(way),par,limit:mod.limit?Math.round(par*mod.limit):0,q,hard:M.hard*(tight?.88+.14*q:.96+.32*q)*(mod.speed||1)*(1-.07*Math.min(8,fails))};
 }
