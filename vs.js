@@ -202,7 +202,7 @@ export const EASE=[[2.67,2.88,2.92,1.95,1.92,2.04,2.86,2.01,1.86,2.24,3.21,4.03,
 // 탑은 지옥 마지막 판에서 시작해 한 층마다 체력 9%, 공격 4.5%씩 세짐
 export const power=n=>{ const f=floorOf(n); if(f){ const p=power(LEVELS-1); return {hp:p.hp*1.09**(f-1),atk:p.atk*1.045**(f-1),many:p.many}; } const L=WORLDS.length*STAGES, d=Math.floor(n/L), q=(n%L)/(L-1), e=deep(n), up=k=>STEP[k][d][0]+(STEP[k][d][1]-STEP[k][d][0])*q; return {hp:(1+e*.14)*.92*SWARM.hp[d]*up('hp')*(d?EASE[d-1][n%L]**.7:SOFT[n%L]**.45),atk:(1+e*.075)*.64*SWARM.atk[d]*up('atk')*(d?EASE[d-1][n%L]:SOFT[n%L]),v:d?1:Math.min(1.4,1+.10*(SOFT[n%L]-1))*[1,1.35,1.1,1,1.12][Math.floor(n%L/STAGES)],many:(n?1:.76)+Math.min(.45,e*.008)}; };
 // 판 안의 레벨: 처음에는 금방 오르고 갈수록 천천히. 4분이면 25쯤이고 거기서 멈춤
-export const LV_MAX=25, need=lv=>Math.round(5+lv*1.9+lv*lv*.2);
+export const LV_MAX=15, need=lv=>Math.round(lv*6.5+lv*lv*1.1);
 // 판 성격: 판마다 좋은 스킬이 다르도록 몹의 수·체력·공격과 속성 저항을 바꿈
 export const MOOD={mix:{name:'골고루',tip:'무엇이든 괜찮아요',many:1,hp:1,atk:1,xp:1,big:0,phys:0,el:0},horde:{name:'떼거리',tip:'약한 놈들이 잔뜩. 오라와 공격 범위가 좋아요',many:1.65,hp:.60,atk:.72,xp:.66,big:-.5,phys:0,el:0},tough:{name:'단단한 놈들',tip:'수는 적고 체력이 많아요. 센 발톱과 급소가 좋아요',many:.66,hp:1.55,atk:.97,xp:1.6,big:1,phys:-20,el:30},fierce:{name:'사나운 놈들',tip:'아프게 때려요. 단단한 털과 체력 회복이 좋아요',many:.92,hp:.85,atk:1.42,xp:1.1,big:.3,phys:0,el:0},king:{name:'대장판',tip:'대장이 아주 세요. 피해와 방어를 같이 챙기세요',many:.95,hp:1,atk:1.05,xp:1.05,big:0,phys:0,el:0}};
 export const moodOf=n=>castOf(n).mood;
