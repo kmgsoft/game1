@@ -14,8 +14,8 @@ export const TOP=100, expNeed=l=>Math.round(Math.min(205*l**1.42,4500+90*l)), pr
 export const WORLDS=OLD.map((w,i)=>({...w,act:ACTS[i].act,mobs:null,boss:ACTS[i].end[1]}));
 export const STAGES=10, DIFF=['보통','악몽','지옥'], LEVELS=WORLDS.length*STAGES*DIFF.length, TIME=211, CAP=92;
 // 무한 탑: 판 번호 1000부터. 층마다 맵과 성격이 뒤섞여 나오고(같은 층은 누구에게나 같은 맵), 다섯 층마다 큰 대장
-// 발톱 폭풍이 도는 동안 스킬 단계마다 이동속도 +2% (15단계 +30%)
-export const SPIN_V=.02;
+// 발톱 폭풍이 도는 동안 스킬 단계마다 이동속도가 빨라짐 (9단계 +30%)
+export const SPIN_V=.30/9;
 // 보스 세기 [보통, 악몽, 지옥]. hp=체력 배율, pct=기술 한 방이 깎는 최대 체력의 몫(두목·중간·막 보스), gap=기술 사이 쉬는 시간, top=한 방의 한계
 export const KING={atk:[.65,1,1],hp:[1.3,1,.95],pct:[[.09,.11,.12],[.05,.06,.06],[0,0,0]],dash:[.8,.2,.35],gap:[2.5,3.6,4.2],top:[.22,.34,.34]};
 // 난이도 숫자는 예전 75판 기준이라 150판을 거기에 맞춤
@@ -91,14 +91,15 @@ export const lack=(n,gear0)=>{ const gear={...gear0,tree:'aura'}, C=castOf(n), g
 export const armorOf=(sp,diff)=>(ZOO[sp]?.hard||0)*(1+diff*.25)+diff*.5;
 // 카드. 오라도 스킬도 잠기는 것 없이 끝까지 골고루 나옴. 무기 피해 W에 비례
 // 스킬 하나는 한 가지 일만 함. 캐릭터 레벨이 오를 때마다 골드로 하나씩 배우고, 배운 것만 판에서 카드로 나옴. of=그 판에서 엄마 스킬을 고른 뒤에 나오는 업그레이드(한 번만 고름)
-export const FULL=15, TIER=5;
-// 단계를 세기로 바꿈. 10단계가 세기 5, 15단계가 7.2
-export const str=n=>n>0?1+(n-1)*.444:0;
+// 9단계가 끝. 3·6·9단계마다 특수능력. 예전 15단계만큼의 세기를 9단계에 나눠 담음 (WIDE=한 단계가 예전 몇 단계인지)
+export const FULL=9, TIER=3, WIDE=14/(FULL-1);
+// 단계를 세기로 바꿈. 1단계가 1, 9단계가 7.2
+export const str=n=>n>0?1+(n-1)*.444*WIDE:0;
 const r0=v=>Math.round(v);
 // 매직·정예 몹의 성질 (디아2처럼 이름 앞에 붙음). RARE=정예 이름, TIMES=노란 정예가 강한 부하를 데리고 나오는 때(초), PACKS=파란 매직 무리가 떼로 나오는 때, GANG·GUARD=무리와 부하가 얼마나 센지
 export const AFFIX={swift:['재빠른',0xfff080],static:['번개 두른',0x86a8ff],blaze:['불타는',0xff6a30],stone:['돌가죽',0xc8b090],frost:['얼어붙은',0x7ad8ff],vamp:['피 빠는',0xff4060]}, RARE=['피에 굶주린','뼈를 씹는','한밤의','썩은 이빨','미쳐 버린','무덤에서 온','천 개의 상처'], TIMES=[28,56,84,112,140,166,190], PACKS=[16,42,69,98,125,152,178,198], GANG={hp:[2.1,2.3,2.5],atk:1.4,v:1.28}, GUARD={hp:1.9,atk:1.3,v:1.15};
 const eff=n=>1+(str(n)-1)*1.75;
-// 공격 오라 범위: 1단계 b에서 15단계 860까지 똑같이 늘어남
+// 공격 오라 범위: 1단계 b에서 9단계 860까지 똑같이 늘어남
 const wide=(n,b)=>b+(860-b)*Math.max(0,n-1)/(FULL-1);
 export const AURA={fana:{el:'phys',r:n=>wide(n,205)},burn:{el:'fire',every:.8,r:n=>wide(n,205)},cold:{el:'cold',every:1.3,r:n=>wide(n,205)},volt:{el:'volt',every:2.0,r:n=>wide(n,205)}};
 const up=Math.ceil;
@@ -107,21 +108,22 @@ export const wardT=n=>Math.max(5,+(17-str(n)*1.8).toFixed(1));
 // 이 판에서 특히 쓸모 있는 방어 스킬 (카드에 추천으로 표시하고 조금 더 잘 나옴)
 export const advise=n=>{ const S=castOf(n).list, m=moodOf(n), L=new Set(), any=s=>S.some(i=>s.split(' ').includes(i)); if(any('zbear beetle guard scorp worker golem minebot')||m==='tough') L.add('ward'); if(m==='horde'||any('ladybug zrat jelly rat wasp bat')) L.add('spin'); if(m==='fierce'||any('mantis alien broom punk dogbot xhound worm')) L.add('curl'); if(any('zrabbit zombie')||m==='king') L.add('fang'); if(n%50>1&&S.filter(i=>ZOO[i].ail).length>1||S.some(i=>ZOO[i].ail&&castOf(n).rate[i]>2)) L.add('cure'); return L; };
 // 광분 오라가 몹 공격속도를 깎는 비율
-const dullOf=n=>.01*Math.min(FULL,n||0);
-// 광분 오라: 단계마다 기본공격 닿는 거리가 늘어 15단계면 1.7배
+const dullOf=n=>.15*Math.min(FULL,n||0)/FULL;
+// 광분 오라: 단계마다 기본공격 닿는 거리가 늘어 9단계면 1.7배
 const farOf=n=>.7*Math.min(FULL,n||0)/FULL;
 const quickOf=n=>.07+.075*(eff(n)-1)*.75, T1=(k,n)=>`${HAND[k].cd(n).toFixed(1)}초마다`;
 // at=캐릭터가 몇 레벨에 배우는지. 오라 셋은 7·14·21레벨. 모든 오라는 1단계부터 시작하고 범위도 같음
-export const SK_MAX=10;
-const C1=(name,at,w,text,o={})=>({name,at,w,text,max:SK_MAX,...o}), UP=(of,name,at,say)=>({of,name,at,w:9,max:1,text:()=>say});
-// 날 세우기: 단계마다 물리 피해의 1%를 고정 피해로 더함. 고정 피해는 몹의 방어력과 물리 내성을 무시
-export const TRUE=.01;
+// 모두 트리는 6단계까지 (오라 트리가 열리는 캐릭터 7레벨부터. 그전에는 고를 게 없어서 9단계까지)
+export const SK_MAX=FULL, ALL_MAX=6;
+const C1=(name,at,w,text,o={})=>({name,at,w,text,max:SK_MAX,...o}), UP=(of,name,at,say)=>({of,name,at,w:16,max:1,text:()=>say});
+// 날 세우기: 단계마다 물리 피해의 일부(9단계 15%)를 고정 피해로 더함. 고정 피해는 몹의 방어력과 물리 내성을 무시
+export const TRUE=.15/FULL;
 // 물리 트리에서는 한 마리 잡을 때마다 발톱 폭풍 쿨타임이 이만큼(초) 줄어듦
 export const QUICK=.3;
-// 스킬트리: 판을 시작할 때 하나 고름. ban=그 판에 안 나오는 스킬(3대 3). 모두는 다 나오지만 10단계까지만
-export const TREE={claw:{name:'물리',say:'속성 오라 대신 몸으로',ban:['burn','cold','volt']},aura:{name:'오라',say:'물기·폭풍·날 세우기 없음',ban:['fang','spin','rend'],at:7},all:{name:'모두',say:'전부 나옴, 10단계까지',ban:[]}};
+// 스킬트리: 판을 시작할 때 하나 고름. ban=그 판에 안 나오는 스킬(3대 3). 모두는 다 나오지만 6단계까지만
+export const TREE={claw:{name:'물리',say:'속성 오라 대신 몸으로',ban:['burn','cold','volt']},aura:{name:'오라',say:'물기·폭풍·날 세우기 없음',ban:['fang','spin','rend'],at:7},all:{name:'모두',say:'전부 나옴, 6단계까지',ban:[]}};
 // 물리 트리: 포기한 속성 오라(이미 배운 것) 하나마다 모든 피해 +35%, 맞는 피해 -15%. 셋이면 +105%, -45%
-// 모두 트리: 10단계까지만 배우는 대신 모든 피해 +20%, 맞는 피해 -15%
+// 모두 트리: 6단계까지만 배우는 대신 모든 피해 +20%, 맞는 피해 -15%
 export const EVEN={dmg:.2,cut:.15}, BRAWL={dmg:.35,cut:.15}, givenUp=pas=>TREE.claw.ban.filter(k=>CARDS[k].at<=pas).length;
 // 고를 수 있는 트리인지 (오라는 첫 속성 오라를 배워야 열림). 못 고르면 모두
 export const treeOf=(k,pas)=>TREE[k]&&pas>=(TREE[k].at||1)?k:'all';
@@ -135,10 +137,10 @@ fana:C1('광분 오라',3,13,n=>`내 공속 +${r0(quickOf(n)*100)}%, 몹 공속 
 spin:C1('발톱 폭풍',4,9,n=>`${T1('spin',n)} 2초간 돌며 할큄`,{hand:1}),
 cure:C1('부르르 털기',5,7,n=>`${T1('cure',n)} 상태이상 제거, 2초 면역`,{hand:1}),
 ward:C1('보호막',8,7,n=>`${wardT(n)}초마다 한 대 막음`,{def:1}),
-rend:C1('날 세우기',1,9,n=>`물리 피해의 ${r0(TRUE*n*100)}%를 고정 피해로 추가`),
+rend:C1('날 세우기',1,9,n=>`물리 피해의 ${r0(TRUE*n*100)}%를 고정 피해로 추가 (연두색 숫자)`),
 burn:C1('화염 오라',7,12,(n,W)=>`주변을 ${power2.burn(n,W).dmg}씩 태움`,{aura:1,from:1}),
 fang1:UP('fang','물고 늘어지기',9,'같은 놈 연속 공격 시 피해 최대 +20%'),
-burn1:UP('burn','시체 폭발',13,'불타 죽으면 폭발'),
+burn1:UP('burn','펑! 불꽃놀이',13,'불타 죽으면 폭발'),
 fana1:UP('fana','한 번 더',11,'할퀴기 +1회'),
 bark1:UP('bark','우렁찬 짖기',12,'짖으면 1초 기절'),
 spin1:UP('spin','빨아들이기',16,'돌 때 몹을 끌어당김'),
@@ -163,10 +165,12 @@ volt2:UP('volt','감전',32,'벼락 0.5초 기절'),
 volt3:UP('volt','천둥',39,'8초마다 화면 전체 벼락')};
 // 합체 카드. 레벨을 따로 배우지 않음 (at은 두 스킬 가운데 늦은 쪽)
 for(const q in MIX){ const [a,b,name,say]=MIX[q]; CARDS[q]={of:a,mix:b,name,at:Math.max(CARDS[a].at,CARDS[b].at),w:16,max:1,text:()=>say}; }
-// 같은 스킬을 5단계 올릴 때마다 붙는 작은 특수능력 (perk(k,1)=5단계, 2=10단계, 3=15단계)
-export const PERK={rend:['등 뒤도 같이 할큄','사방을 할큄','할퀴면 발톱 칼날이 날아가 꿰뚫음'],fang:['대장과 정예는 30% 더 세게 뭄','물리면 0.6초 기절','물어서 잡으면 쿨타임이 절반'],spin:['도는 동안 피해 30% 덜 받음','0.5초 더 돎','돌 때 잡으면 0.2초 더 돎 (최대 5초)'],curl:['웅크린 동안 독과 불에 안 아픔','다 웅크리면 체력 5% 회복','막은 피해의 3배를 펴면서 터뜨림'],cure:['털면 체력 3% 회복','안 걸리는 시간 1초 더','털어 낸 것을 둘레 몹에게 옮김'],heal:['먹으면 3초 동안 피해 +15%','최대 체력 +12%','먹으면 3초 무적'],bark:['짖으면 날아오는 것이 사라짐','짖고 나면 4초 동안 피해 +15%','화면 전체에 짖고 몹이 3초 도망감'],fana:['이동속도 +8%','이어서 할퀼 때 마지막 한 번은 피해 +30%','잡을수록 공속 +3%씩 쌓임 (최대 +60%)'],orbit:['뼈다귀가 날아오는 것을 막아 줌','뼈다귀 피해 +40%','뼈다귀가 2배로 커지고 피해 2배'],ward:['보호막이 터지면 둘레를 밀쳐냄','보호막을 두 장까지 쌓음','세 장까지 쌓이고 깨질 때마다 폭발'],burn:['불이 더 오래 탐','불타는 놈은 피해를 8% 더 받음','불타다 죽으면 폭발하며 옆으로 번짐'],cold:['가끔 꽁꽁 얼려 버림','느려진 놈은 공격력 15% 약해짐','10초마다 오라 안의 몹을 모두 2초 얼림'],volt:['벼락 맞을 확률 +15%','대장에게 벼락 피해 +40%','벼락이 한 번에 두 줄기']};
-// 둘째 기능: 캐릭터가 골드로 한 번 배우면 그 뒤로 그 스킬은 늘 두 가지 일을 함 (카드로 고르는 것이 아님). 둘째 기능을 배우면 그 스킬은 10단계가 아니라 15단계까지 올라감 [배우는 레벨, 이름, 설명]
-export const TWIN={rend:[6,'파고드는 발톱','체력이 절반 넘게 남은 놈에게 할퀴기 피해 +15%'],fang:[15,'꿰뚫는 이빨','할퀴기도 몹의 방어력을 절반만 침'],spin:[31,'속성 폭풍','도는 동안 붙는 오라 속성 피해가 1.4배'],curl:[34,'두툼한 살','단계마다 최대 체력도 2% 늘어남'],burn:[10,'불타는 발톱','할퀴기에 화염 피해가 붙음'],cold:[17,'얼음 발톱','할퀴기에 냉기 피해가 붙고 느려짐'],heal:[20,'사냥꾼의 식사','잡을 때도 체력을 회복함'],volt:[23,'번개 발톱','할퀴기에 번개 피해가 붙음'],orbit:[25,'뼈다귀 방패','맞을 때 가끔 뼈다귀가 막아 줌'],bark:[29,'왈왈왈','두 번 연달아 짖음'],fana:[36,'핏발 선 눈','단계마다 할퀴기 피해도 3% 늘어남'],cure:[46,'깨끗한 털','상태이상을 25% 확률로 아예 안 걸림'],ward:[45,'숨 돌리기','보호막이 막아 주면 체력 3% 회복']};
+// 스킬마다 마지막 특수능력 후보. 9단계를 다 배운 뒤 이 가운데 하나만 고를 수 있음
+export const UPS={}; for(const k in CARDS){ const c=CARDS[k]; if(c.of&&!c.mix) (UPS[c.of]??=[]).push(k); else if(!c.of) UPS[k]??=[]; }
+// 같은 스킬을 3단계 올릴 때마다 붙는 작은 특수능력 (perk(k,1)=3단계, 2=6단계, 3=9단계)
+export const PERK={rend:['할퀴면 발톱 칼날이 날아가 꿰뚫음','같은 놈을 때릴수록 고정 피해 +20%씩 (최대 2배)','치명타가 나면 고정 피해 3배'],fang:['대장과 정예는 30% 더 세게 뭄','물리면 0.6초 기절','물어서 잡으면 쿨타임이 절반'],spin:['도는 동안 피해 30% 덜 받음','0.5초 더 돎','돌 때 잡으면 0.2초 더 돎 (최대 5초)'],curl:['웅크린 동안 독과 불에 안 아픔','다 웅크리면 체력 5% 회복','막은 피해의 3배를 펴면서 터뜨림'],cure:['털면 체력 3% 회복','안 걸리는 시간 1초 더','털어 낸 것을 둘레 몹에게 옮김'],heal:['먹으면 3초 동안 피해 +15%','최대 체력 +12%','먹으면 3초 무적'],bark:['짖으면 날아오는 것이 사라짐','짖고 나면 4초 동안 피해 +15%','화면 전체에 짖고 몹이 3초 도망감'],fana:['이동속도 +8%','이어서 할퀼 때 마지막 한 번은 피해 +30%','잡을수록 공속 +3%씩 쌓임 (최대 +60%)'],orbit:['뼈다귀가 날아오는 것을 막아 줌','뼈다귀 피해 +40%','뼈다귀가 2배로 커지고 피해 2배'],ward:['보호막이 터지면 둘레를 밀쳐냄','보호막을 두 장까지 쌓음','세 장까지 쌓이고 깨질 때마다 폭발'],burn:['불이 더 오래 탐','불타는 놈은 피해를 8% 더 받음','불타다 죽으면 폭발하며 옆으로 번짐'],cold:['가끔 꽁꽁 얼려 버림','느려진 놈은 공격력 15% 약해짐','10초마다 오라 안의 몹을 모두 2초 얼림'],volt:['벼락 맞을 확률 +15%','대장에게 벼락 피해 +40%','벼락이 한 번에 두 줄기']};
+// 둘째 기능: 캐릭터가 골드로 한 번 배우면 그 뒤로 그 스킬은 늘 두 가지 일을 함 (카드로 고르는 것이 아님). [배우는 레벨, 이름, 설명]
+export const TWIN={rend:[6,'파고드는 발톱','체력이 절반 넘게 남은 놈에게 할퀴기 피해 +15%'],fang:[15,'꿰뚫는 이빨','할퀴기도 몹의 방어력을 절반만 침'],spin:[31,'속성 폭풍','도는 동안 붙는 오라 속성 피해가 1.4배'],curl:[34,'두툼한 살','단계마다 최대 체력도 3.5% 늘어남'],burn:[10,'불타는 발톱','할퀴기에 화염 피해가 붙음'],cold:[17,'얼음 발톱','할퀴기에 냉기 피해가 붙고 느려짐'],heal:[20,'사냥꾼의 식사','잡을 때도 체력을 회복함'],volt:[23,'번개 발톱','할퀴기에 번개 피해가 붙음'],orbit:[25,'뼈다귀 방패','맞을 때 가끔 뼈다귀가 막아 줌'],bark:[29,'왈왈왈','두 번 연달아 짖음'],fana:[36,'핏발 선 눈','단계마다 할퀴기 피해도 5% 늘어남'],cure:[46,'깨끗한 털','상태이상을 25% 확률로 아예 안 걸림'],ward:[45,'숨 돌리기','보호막이 막아 주면 체력 3% 회복']};
 export const SKILLED=46, twinAt=lv=>Object.keys(TWIN).find(k=>TWIN[k][0]===lv);
 // 캐릭터 레벨 2~46: 골드로 배우면 스킬·업그레이드·둘째 기능이 하나씩 늘어남
 export const opens=lv=>lv>1?Object.keys(CARDS).filter(k=>CARDS[k].at===lv&&!CARDS[k].mix):[];
@@ -191,7 +195,7 @@ const LEAP={wasp:{a:110,b:430,cd:[2.6,2],t:.45,v:760,h:.9,air:1},crow:{a:140,b:4
 const POUND={scorp:{d:215,r:64,wait:.80,k:1.35,cd:3.4},worker:{d:150,r:118,wait:.78,k:1.2,cd:4,self:1},golem:{d:190,r:160,wait:1.0,k:1.3,cd:4.6,self:1}}, WEAVE={zrat:1.25,rat:1.2,bat:1.15};
 export const seeded=s=>()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; };
 // 뒤로 갈수록 세지는 배율. 스킬은 판마다 새로 찍으므로 고르게 오르고, 악몽·지옥에서 한 번씩 껑충 뜀 (장비를 키워야 넘어감)
-const STEP={hp:[[1,1],[2.8,4.1],[4.0,4.5]],atk:[[1,1],[2.6,3.3],[2.8,2.95]]};
+const STEP={hp:[[1,1],[2.6,4.3],[3.15,5.5]],atk:[[1,1],[2.45,3.4],[2.35,3.45]]};
 // 몬스터는 약하게, 수는 많게: 체력·공격은 줄이고 나오는 수를 늘림. 경험치·골드·물건은 늘어난 수만큼 나눠 전체 양을 맞춤
 export const SWARM={hp:[.92,1.57,1.91],atk:[1.08,1.6,1.76],many:1.45};
 // 악몽·지옥에서는 내 속성 저항이 이만큼 깎임. 저항 장비와 보석을 생각하게 함
@@ -201,7 +205,7 @@ export const CURSE=[0,15,30];
 export const SOFT=[0.75,1.78,2.48,2.17,3.02,2.76,2.78,3.72,2.19,2.39,4.02,3.96,3.95,3.17,3.78,3.44,3.97,3.62,3.54,3.79,5.6,3.99,4.01,4.02,3.47,2.97,2.65,3.99,4.01,3.99,5.63,5.63,5.63,4.02,5.63,5.63,3.84,5.63,4.02,4.01,5.63,6.83,1.62,5.63,2.23,2.23,4.02,1.34,5.53,4.0]; const BRAVE=.35;
 // 보통 난이도에 섞여 나오는 '성난 놈'(붉은빛)의 정도, 판마다 0~1. 움찔하지 않고 정해진 대수를 버티며 끝까지 달려와 한 대 때림. 한 대는 최대 체력의 4~6%라 살짝씩 깎임 (test/dare.mjs로 맞춤)
 export const DARE=[0,0,0,0,0,0,0,0,0,0,0.35,0.36,0.63,0.55,0.78,0.53,0.52,0.9,0.31,0.21,0.71,0.46,0.75,0.64,0.6,0.89,0.07,0.77,0.6,0.77,1,1,1,1,1,1,0.93,1,0.77,0.88,1,1,0.74,1,0.03,0.12,0.85,1,1,0.92]; const DASH=[1.7,2.1,1.8,1.8,1.8], angry=x=>x>0?{odds:.03+.19*x,grit:Math.round(6+26*x),bite:.04+.02*x}:{odds:0,grit:6,bite:.04};
-export const EASE=[[2.67,2.88,2.92,1.95,1.92,2.04,2.86,2.01,1.86,2.24,3.21,4.03,3.5,3.93,1.72,3.09,3.0,2.97,2.41,2.27,3.99,2.14,2.46,2.07,1.21,1.11,1.29,4.3,1.56,2.36,2.83,2.42,4.3,1.87,3.91,2.51,2.3,1.76,1.67,1.54,1.39,1.2,1.12,1.65,1,1,2.15,1.03,2.83,1.67],[2.8,3.83,4.1,4.49,2.73,4.21,3.9,5.38,3.99,2.88,4.49,4.31,4.75,3.23,2.81,3.93,4.62,2.77,3.72,2.27,3.96,3.63,3.51,3.48,1.84,1.48,2.23,3.82,2.59,2.92,3.96,4.55,6.38,2.16,4.12,4.2,3.04,3.16,2.11,2.35,2.75,2.13,1.62,1.18,1.26,1.16,3.79,1.55,3.35,1.47]];
+export const EASE=[[2.67,2.88,2.92,1.95,1.92,2.04,2.86,2.01,1.86,2.24,3.21,4.03,3.5,3.93,1.72,3.09,3,2.97,2.41,2.27,3.99,2.14,2.46,2.07,1.21,1.11,1.29,4.3,1.56,2.36,2.83,2.42,4.3,1.87,3.91,2.51,2.3,1.76,1.67,1.54,1.39,1.2,1.12,1.65,1,1,2.15,1.03,2.83,1.67],[2.8,3.83,4.1,3.09,2.73,3.52,3.63,5.38,2.97,2.57,4.49,4.31,4.75,3.23,2.67,3.93,4.62,2.77,2.94,2.27,3.96,3.63,3.51,3.48,1.84,1.48,2.23,3.82,2.59,2.92,3.96,4.55,6.38,2.16,4.12,4.2,3.04,3.16,2.11,2.35,2.75,1.96,1.62,1.18,1.26,1.16,3.79,1.55,3.35,1.47]];
 // 탑은 지옥 마지막 판에서 시작해 한 층마다 체력 9%, 공격 4.5%씩 세짐
 export const power=n=>{ const f=floorOf(n); if(f){ const p=power(LEVELS-1); return {hp:p.hp*1.09**(f-1),atk:p.atk*1.045**(f-1),many:p.many}; } const L=WORLDS.length*STAGES, d=Math.floor(n/L), q=(n%L)/(L-1), e=deep(n), up=k=>STEP[k][d][0]+(STEP[k][d][1]-STEP[k][d][0])*q; return {hp:(1+e*.14)*.92*SWARM.hp[d]*up('hp')*(d?EASE[d-1][n%L]**.7:SOFT[n%L]**.45),atk:(1+e*.075)*.64*SWARM.atk[d]*up('atk')*(d?EASE[d-1][n%L]:SOFT[n%L]),v:d?1:Math.min(1.4,1+.10*(SOFT[n%L]-1))*[1,1.35,1.1,1,1.12][Math.floor(n%L/STAGES)],many:(n?1:.76)+Math.min(.45,e*.008)}; };
 // 판 안의 레벨: 처음에는 금방 오르고 갈수록 천천히. 4분이면 25쯤이고 거기서 멈춤
@@ -214,14 +218,14 @@ export class Run{
 // gear={weapon,plus,armor,armorPlus}. 스킬은 판마다 처음부터 (carry=시험할 때만 쓰는 시작 스킬)
 constructor(n,gear={},seed=Date.now()){
 Object.assign(this,{n,pas:gear.pas||1,tree:treeOf(gear.tree,gear.pas||1),...where(n),r:seeded(seed),t:0,x:0,y:0,vx:0,vy:0,face:1,back:false,lv:1,xp:0,kills:0,events:[],mobs:[],ticks:[],toss:[],dogs:[],gems:[],shots:[],zones:[],pick:{},cd:{},byHand:false,px:0,py:0,mud:0,id:1,swing:0,queue:[],pend:0,over:null,loot:[],slow:0,hurtAt:-9,spawn:0,elite:0,boss:null,cool:{},tick5:0,moving:false,auto:{a:0,t:0},orb:0,total:0});
-if(gear.carry){ this.pick={...gear.carry.pick}; this.lv=gear.carry.lv; } this.w=WEAPONS[gear.weapon]||WEAPONS.paw; this.weapon=WEAPONS[gear.weapon]?gear.weapon:'paw'; this.plus=gear.plus||0; const a=ARMORS[gear.armor]||ARMORS.none, h=HELMS[gear.helm]||HELMS.bald, nk=NECKS[gear.neck]||NECKS.bare, b=BOOTS[gear.boots]||BOOTS.barefoot, rg=RINGS[gear.ring]||RINGS.bareleg, on=(q,base)=>q===base?0:1; this.fx=new Set([this.w,a,h,nk,b,rg].flatMap(q=>[q.fx,q.fx2]).filter(Boolean)); const S=this.S={might:0,phys:0,crit:0,haste:0,area:0,boss:0,res:0,hp:0,ac:0,far:0,leech:0,regen:0,move:0,wise:0,find:0,p_phys:0,p_fire:0,p_volt:0,p_cold:0,...sumGems(gear.gems)}; S.might+=.03*Math.min(20,gear.cheer||0); const add={hp:S.hp,ac:S.ac,move:S.move,crit:S.crit,el:0}; { const N={}; for(const q of[this.w,a,h,nk,b,rg]) if(q.set) N[q.set]=(N[q.set]||0)+1; for(const k in N){ if(N[k]>1) for(const s in SETS[k].two) add[s]+=SETS[k].two[s]; if(N[k]>2) this.fx.add(SETS[k].fx); } } const rp=on(rg,RINGS.bareleg)*(gear.ringPlus||0); this.ac=a.ac+h.ac+b.ac+(rg.ac||0)+add.ac+((gear.armorPlus||0)+(gear.helmPlus||0))*.2; this.boot=b.move+(a.move||0)+add.move+on(b,BOOTS.barefoot)*(gear.bootsPlus||0)*.01; this.el=nk.el+(rg.el||0)+rp+add.el+on(nk,NECKS.bare)*(gear.neckPlus||0)*2; this.res=S.res+(a.res||0)+(h.res||0)+(b.res||0)+(rg.res||0)+nk.res+on(nk,NECKS.bare)*(gear.neckPlus||0); this.luck=(nk.crit||0)+(rg.crit||0)+add.crit+(this.fx.has('keen')?.08:0); this.climb=gear.climb||0; Object.assign(this,{souls:[],trail:[],ghost:null,shield:false,fury:0,wrath:0,burnMe:0,P:passive(gear.pas||0)}); this.P.leech+=S.leech; this.P.far=1-(1-this.P.far)*(1-S.far); this.max=this.hp=Math.round((this.fx.has('bulk')?1.12:1)*(85+a.hp+h.hp+b.hp+(rg.hp||0)+rp+add.hp+(gear.armorPlus||0)*3+(gear.helmPlus||0)*2+(gear.bootsPlus||0)*2)*(1+.08*Math.min(10,gear.cheer||0))*(1+.015*this.climb))+this.P.hp; if(!Object.keys(this.pick).length){ this.tips=advise(n); this.pend=1; this.cards=this.deal(); } this.tips??=advise(n); this.mood=MOOD[moodOf(n)]; this.up=power(n); this.up.hp*=this.mood.hp; this.up.atk*=this.mood.atk; this.up.many*=this.mood.many; if(n<2){ this.up.atk*=n?.88:.72; this.up.hp*=n?.8:.55; } this.world_=WORLDS[this.world]; this.cast=castOf(n); lay(this.world,this.stage); if(this.world===3){ this.up.atk*=.60; this.up.hp*=this.diff?.75:.90; } if(this.world===4){ this.up.atk*=.62; this.up.hp*=.88; }
+if(gear.carry){ this.pick={...gear.carry.pick}; this.lv=gear.carry.lv; } this.w=WEAPONS[gear.weapon]||WEAPONS.paw; this.weapon=WEAPONS[gear.weapon]?gear.weapon:'paw'; this.plus=gear.plus||0; const a=ARMORS[gear.armor]||ARMORS.none, h=HELMS[gear.helm]||HELMS.bald, nk=NECKS[gear.neck]||NECKS.bare, b=BOOTS[gear.boots]||BOOTS.barefoot, rg=RINGS[gear.ring]||RINGS.bareleg, on=(q,base)=>q===base?0:1; this.fx=new Set([this.w,a,h,nk,b,rg].flatMap(q=>[q.fx,q.fx2]).filter(Boolean)); const S=this.S={might:0,phys:0,crit:0,haste:0,area:0,boss:0,res:0,hp:0,ac:0,far:0,leech:0,regen:0,move:0,wise:0,find:0,p_phys:0,p_fire:0,p_volt:0,p_cold:0,...sumGems(gear.gems)}; S.might+=.06*Math.min(12,gear.cheer||0); const add={hp:S.hp,ac:S.ac,move:S.move,crit:S.crit,el:0}; { const N={}; for(const q of[this.w,a,h,nk,b,rg]) if(q.set) N[q.set]=(N[q.set]||0)+1; for(const k in N){ if(N[k]>1) for(const s in SETS[k].two) add[s]+=SETS[k].two[s]; if(N[k]>2) this.fx.add(SETS[k].fx); } } const rp=on(rg,RINGS.bareleg)*(gear.ringPlus||0); this.ac=a.ac+h.ac+b.ac+(rg.ac||0)+add.ac+((gear.armorPlus||0)+(gear.helmPlus||0))*.2; this.boot=b.move+(a.move||0)+add.move+on(b,BOOTS.barefoot)*(gear.bootsPlus||0)*.01; this.el=nk.el+(rg.el||0)+rp+add.el+on(nk,NECKS.bare)*(gear.neckPlus||0)*2; this.res=S.res+(a.res||0)+(h.res||0)+(b.res||0)+(rg.res||0)+nk.res+on(nk,NECKS.bare)*(gear.neckPlus||0); this.luck=(nk.crit||0)+(rg.crit||0)+add.crit+(this.fx.has('keen')?.08:0); this.climb=gear.climb||0; Object.assign(this,{souls:[],trail:[],ghost:null,shield:false,fury:0,wrath:0,burnMe:0,P:passive(gear.pas||0)}); this.P.leech+=S.leech; this.P.far=1-(1-this.P.far)*(1-S.far); this.max=this.hp=Math.round((this.fx.has('bulk')?1.12:1)*(85+a.hp+h.hp+b.hp+(rg.hp||0)+rp+add.hp+(gear.armorPlus||0)*3+(gear.helmPlus||0)*2+(gear.bootsPlus||0)*2)*(1+.10*Math.min(12,gear.cheer||0))*(1+.015*this.climb))+this.P.hp; if(!Object.keys(this.pick).length){ this.tips=advise(n); this.pend=1; this.cards=this.deal(); } this.tips??=advise(n); this.mood=MOOD[moodOf(n)]; this.up=power(n); this.up.hp*=this.mood.hp; this.up.atk*=this.mood.atk; this.up.many*=this.mood.many; if(n<2){ this.up.atk*=n?.88:.72; this.up.hp*=n?.8:.55; } this.world_=WORLDS[this.world]; this.cast=castOf(n); lay(this.world,this.stage); if(this.world===3){ this.up.atk*=.60; this.up.hp*=this.diff?.75:.90; } if(this.world===4){ this.up.atk*=.62; this.up.hp*=.88; }
 }
 has(k){ return this.pick[k]||0; }
 // tier=그림이 화려해지는 단계, wake=업그레이드를 배웠는지
 tier(k){ return Math.floor(this.has(k)/TIER); }
 twin(k){ return this.pas>=TWIN[k][0]&&this.has(k)>0; }
-// 지금 올릴 수 있는 끝 단계: 업그레이드 1, 보통 10, 둘째 기능을 배운 스킬 15
-cap(k){ const c=CARDS[k]; return c.max===1?1:this.tree!=='all'&&this.pas>=TWIN[k][0]?FULL:SK_MAX; }
+// 지금 올릴 수 있는 끝 단계: 마지막 특수능력 1, 보통 9, 모두 트리 6
+cap(k){ const c=CARDS[k]; return c.max===1?1:this.even?ALL_MAX:FULL; }
 perk(k,t=1){ return this.has(k)>=TIER*t; }
 wake(k,t=1){ return !!this.pick[k+t]; }
 st(k){ return str(this.has(k)); }
@@ -229,7 +233,7 @@ say(t,o={}){ this.events.push({t,...o}); }
 roll(a,b){ return a+Math.floor(this.r()*(b-a+1)); }
 // 같은 놈을 이어서 할퀼 때마다 4%씩, 다섯 번까지. 2초 동안 안 할퀴면 처음부터
 grip(m){ if(!this.wake('fang')) return 1; const n=(m.gripT||0)>this.t?m.grip||0:0; m.grip=Math.min(5,n+1); m.gripT=this.t+2; return 1+.04*n; }
-// 광분 오라: 단계마다 오라 안에 있는 몹의 공격이 1%씩 느려짐 (15단계 15%). 1이면 그대로
+// 광분 오라: 단계마다 오라 안에 있는 몹의 공격이 느려짐 (9단계 15%). 1이면 그대로
 dull(m){ const n=this.has('fana'); return n&&Math.hypot(m.x-this.x,m.y-this.y)<this.auraR('fana')+m.r*.6?1-dullOf(n):1; }
 // 할퀴기 한 번에 들어가는 횟수와 줄어드는 힘을 합친 배율
 get claws(){ return this.combo*STRIKE[this.combo-1]; }
@@ -374,8 +378,8 @@ dice(max,crit=true,sure=false){ const c=sure||crit&&this.r()<.06+this.P.crit+thi
 // 스킬 한 대의 피해 [작은 몹, 큰 몹]
 sk(k){ return skillDice(k,this.w,this.plus); }
 // 속성마다 깎거나 더한 뒤의 피해. 면역이면 0. raw=방어력을 빼기 전의 물리 피해(고정 피해 계산용)
-after(m,el,n,raw=n){ let R=m.res?.[el]||0; const cut=this.S['p_'+el]||0; if(cut){ if(cut>=20&&R>=80) R=80; R=R>=100?R:R-cut; } const v=n*(1-R/100)*(el==='phys'&&m.singe>0?1.1:1)*(m.burn>0&&this.perk('burn',2)?1.08:1)*(m.mark>this.t?1.15:1)*(this.wake('cold',2)&&(m.slow>0||m.cold)?1.25:1)*(this.fx.has('cull')&&m.hp<m.max*.5?1.15:1)*(this.fx.has('first')&&m.hp>=m.max?1.4:1)+(el==='phys'?raw*TRUE*this.has('rend'):0); return v<=0?0:Math.max(1,Math.round(v)); }
-harm(m,n,o={}){ if(m.hp<=0||m.dig>0) return; if(m.sp==='shield'&&o.claw&&!(m.stun>0)&&!(m.slow>0)&&!(m.reel>0&&n>m.max*.3)) n=Math.max(1,Math.round(n*.6)); if(m.boss||m.elite){ const q=(this.fx.has('slayer')?1.2:1)*(1+this.S.boss); if(q>1) n=Math.ceil(n*q); } if(o.el){ n=this.after(m,o.el,n); if(!n){ if((m.no||0)<this.t){ m.no=this.t+1.6; this.say('immune',{id:m.id,x:m.x,y:m.y,r:m.r,el:o.el}); } return; } } if(!(n>0)) return; if(m.dare) n=Math.min(n,Math.ceil(m.max/angry(DARE[this.n]).grit*(o.k==='fang'?5:1))); m.by=o.els?.length?o.els[this.total%o.els.length]:o.el&&o.el!=='phys'?o.el:null; m.hp-=n; this.total+=n; m.hurt=.12; if(o.crit&&!m.boss&&!m.dare&&this.fx.has('daze')&&this.r()<.25) m.stun=Math.max(m.stun,.6); if(m.affix==='static'&&!((m.zapT||0)>this.t)){ m.zapT=this.t+(m.gang?6:2.2); for(let i=0;i<4;i++){ const a=i/4*TAU+this.t; this.shots.push({foe:true,el:'volt',x:m.x,y:m.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,life:1.6,dmg:m.atk.map(v=>Math.max(1,Math.round(v*.5))),r:16}); } } this.say('hit',{id:m.id,x:m.x,y:m.y,n,r:m.r,...o}); if(m.hp<=0) this.kill(m); }
+after(m,el,n,raw=n,crit=false){ this.tru=0; let R=m.res?.[el]||0; const cut=this.S['p_'+el]||0; if(cut){ if(cut>=20&&R>=80) R=80; R=R>=100?R:R-cut; } const v=n*(1-R/100)*(el==='phys'&&m.singe>0?1.1:1)*(m.burn>0&&this.perk('burn',2)?1.08:1)*(m.mark>this.t?1.15:1)*(this.wake('cold',2)&&(m.slow>0||m.cold)?1.25:1)*(this.fx.has('cull')&&m.hp<m.max*.5?1.15:1)*(this.fx.has('first')&&m.hp>=m.max?1.4:1); if(el==='phys'&&this.has('rend')) this.tru=Math.ceil(raw*TRUE*this.has('rend')*(this.perk('rend',2)?1+.2*Math.min(5,m.cutN||0):1)*(crit&&this.perk('rend',3)?3:1)-1e-6); return (v<=0?0:Math.max(1,Math.round(v)))+this.tru; }
+harm(m,n,o={}){ if(m.hp<=0||m.dig>0) return; if(m.sp==='shield'&&o.claw&&!(m.stun>0)&&!(m.slow>0)&&!(m.reel>0&&n>m.max*.3)) n=Math.max(1,Math.round(n*.6)); if(m.boss||m.elite){ const q=(this.fx.has('slayer')?1.2:1)*(1+this.S.boss); if(q>1) n=Math.ceil(n*q); } if(o.el){ n=this.after(m,o.el,n); if(this.tru) o={...o,tr:this.tru}; if(!n){ if((m.no||0)<this.t){ m.no=this.t+1.6; this.say('immune',{id:m.id,x:m.x,y:m.y,r:m.r,el:o.el}); } return; } } if(!(n>0)) return; if(m.dare) n=Math.min(n,Math.ceil(m.max/angry(DARE[this.n]).grit*(o.k==='fang'?5:1))); m.by=o.els?.length?o.els[this.total%o.els.length]:o.el&&o.el!=='phys'?o.el:null; m.hp-=n; this.total+=n; m.hurt=.12; if(o.crit&&!m.boss&&!m.dare&&this.fx.has('daze')&&this.r()<.25) m.stun=Math.max(m.stun,.6); if(m.affix==='static'&&!((m.zapT||0)>this.t)){ m.zapT=this.t+(m.gang?6:2.2); for(let i=0;i<4;i++){ const a=i/4*TAU+this.t; this.shots.push({foe:true,el:'volt',x:m.x,y:m.y,vx:Math.cos(a)*200,vy:Math.sin(a)*200,life:1.6,dmg:m.atk.map(v=>Math.max(1,Math.round(v*.5))),r:16}); } } this.say('hit',{id:m.id,x:m.x,y:m.y,n,r:m.r,...o}); if(m.hp<=0) this.kill(m); }
 kill(m){
 this.mobs.splice(this.mobs.indexOf(m),1); if((m.sp==='skel'?.5:m.sp==='minebot'?0:this.world_.rise||0)>this.r()&&!m.boss&&!m.elite&&!m.risen&&!m.gang){ const z=this.add(m.body,{sp:m.sp,x:m.x,y:m.y,hp:.5,set:{risen:true,stun:.9,xp:0}}); this.say('rise',{id:z.id,x:m.x,y:m.y}); } if(this.twin('heal')&&this.r()<.04*this.st('heal')) this.heal(1); this.kills++; if(this.spinT>0&&this.spinX>0&&this.perk('spin',3)){ const q=Math.max(0,Math.min(.2,this.spinX,2.5-this.spinT)); this.spinT+=q; this.spinX-=q; } if(this.tree==='claw'&&this.cd.spin>0&&!(this.spinT>0)) this.cd.spin=Math.max(0,this.cd.spin-QUICK); if(this.perk('fana',3)){ this.rage=this.frenzy>this.t?Math.min(20,(this.rage||0)+1):1; this.frenzy=this.t+4; } this.score=(this.score||0)+(m.boss?60:m.elite?5:m.magic?3:m.body==='large'?3.75:m.body==='medium'?1.9:1)*(m.mini||m.risen?0:1)/(m.boss||m.elite||m.magic?1:SWARM.many); relic.kill(this,m); this.say('kill',{id:m.id,x:m.x,y:m.y,boss:m.boss,elite:m.elite,r:m.r,el:m.by}); if(m.sp==='zrabbit'&&!m.boss){ this.zones.push({k:'gas',foe:true,x:m.x,y:m.y,r:78,wait:.35,full:.35,life:3.4,tick:0,dmg:Math.max(1,Math.round(m.atk[0]*.5))}); } if((m.sp==='jelly'||m.sp==='slime')&&!m.mini&&!m.boss&&!m.elite) for(const s of[-1,1]) this.add(m.body,{sp:m.sp,x:m.x+s*22,y:m.y,hp:.34,scale:.62,atk:.6,v:1.2,set:{mini:true,xp:0,risen:true}}); if(m.xp){ const q=m.xp*((this.fx.has('wise')?1.12:1)+this.S.wise); this.xp+=q; this.ate=(this.ate||0)+q; } if(m.elite&&this.fx.has('feast')) this.heal(Math.round(this.max*.2)); this.litter(m); if(this.r()<.012+(m.elite?.5:m.magic?.06:0)) this.gems.push({x:m.x+20,y:m.y+10,k:'bone'}); if(m.affix==='blaze') this.zones.push({foe:true,x:m.x,y:m.y,r:120,wait:.9,full:.9,dmg:Math.round(m.atk[1]*(m.gang?.8:1.4)),shell:true,el:'fire'}); if(m.elite){ const lay2=l=>this.gems.push({x:m.x+(this.r()-.5)*70,y:m.y+22,k:'item',l}); if(this.r()<.16) lay2({kind:'mat',id:this.mat}); if(this.diff&&this.r()<.045*(1+this.S.find)) lay2(this.stone()); if(this.r()<.42) this.gems.push({x:m.x-24,y:m.y,k:'box'}); this.boon=(this.boon||0)+1; this.say('boon',{x:m.x,y:m.y,r:m.r}); } else if(m.gang){ const q=this.gangs[m.gang]; if(--q.left===0){ this.pair=(this.pair||0)+1; this.say('luck',{x:m.x,y:m.y,r:m.r}); } }
 if(m.boss){ this.over='clear'; this.say('over',{how:'clear'}); this.reward(); }
@@ -399,9 +403,9 @@ if(this.spinT>0){ this.queue.length=0; this.swing=.08; return; } this.swing-=dt;
 const g=this.gap, n=this.combo, gapN=n>1?Math.min(.24,g*.52/n):0, wind=Math.min(.30,g*(n>1?.24:.36)); this.swing=g; this.face=T.x>this.x?1:-1; this.back=false; this.lock=wind+gapN*(n-1)+.12; this.say('swing',{id:T.id,wind,gap:g,n,step:gapN}); for(let i=0;i<n;i++) this.queue.push({wait:wind+i*gapN,id:T.id,i});
 }
 slash(c){
-let T=this.mobs.find(m=>m.id===c.id); if(!T||Math.hypot(T.x-this.x,T.y-this.y)-T.r>this.reach+60){ let D=this.reach+40; T=null; for(const m of this.mobs){ const d=Math.hypot(m.x-this.x,m.y-this.y)-m.r*.6; if(d<D){ D=d; T=m; } } } if(!T) return; const a=Math.atan2(T.y-this.y,T.x-this.x), R=this.span, way=this.perk('rend',2)?2:this.perk('rend')?1:0, all=way>1, dirs=all?[a,a+TAU/4,a+TAU/2,a-TAU/4]:way?[a,a+TAU/2]:[a]; for(const q of dirs) this.say('slash',{many:way>0,a:wrap(q),r:R,wide:this.w.wide,i:c.i,x:q===a?T.x:this.x+Math.cos(q)*R*.6,y:q===a?T.y:this.y+Math.sin(q)*R*.6,ox:this.x,oy:this.y});
-for(const q of dirs) tick.cut(this,q,R); for(const m of [...this.mobs]){ const dx=m.x-this.x, dy=m.y-this.y; if(all?Math.hypot(dx,dy)-m.r*.6>R:!dirs.some(q=>this.inCut(dx,dy,m.r*.6,q,R))) continue; const [v,crit]=this.dice(this.w[m.size],true,this.P.last&&c.i===this.combo-1), k=(m.boss?.06:m.size==='large'?.45:1)*(crit?260:150), l=Math.hypot(dx,dy)||1; if(m.dare){ m.kx+=dx/l*k*.25; m.ky+=dy/l*k*.25; } else{ m.kx+=dx/l*k; m.ky+=dy/l*k; } if(!m.boss&&!m.dare){ m.reel=Math.max(m.reel||0,(m.size==='large'?.10:.22)*(crit?1.5:1)); if(m.size!=='large'||crit) m.wind=0; } const w=this.w, s=m.boss?.15:1; if(w.stun&&this.r()<w.stun*s*Math.min(1.6,w.gap/.8)){ m.stun=Math.max(m.stun,.7); } if(w.cold&&this.r()<w.cold*s*Math.min(1.6,w.gap/.8)*(m.res.cold<100?1:.5)){ m.stun=Math.max(m.stun,.9); m.cold=1; } const wk=w.k||1, firm=this.plus*wk, big=w[m.size]+firm; const Q=STRIKE[this.combo-1]; const mul=this.grip(m)*(1+this.S.phys+(this.twin('fana')?.03*this.has('fana'):0))*this.might*(this.perk('fana',2)&&this.combo>1&&c.i===this.combo-1?1.3:1); const edge=this.has('rend')?this.twin('rend')&&m.hp>m.max*.5?1.15:1:1; let sum=this.after(m,'phys',(Math.max(v*.25,v*mul-m.ac*Math.sqrt(wk)*(this.twin('fang')?.5:1))*Q+firm*Q*this.might)*edge,(v*mul*Q+firm*Q*this.might)*edge), els=[], parts={phys:sum}; const add=(el,x)=>{ const y=this.after(m,el,x*Q*this.elem); if(y){ sum+=y; parts[el]=y; els.push(el); } }; if(this.twin('burn')){ const p=power2.burn(this.has('burn'),big); add('fire',p.dmg*.6); this.ignite(m,p.dot); } if(this.twin('cold')){ const p=power2.cold(this.has('cold'),big); add('cold',p.dmg*.55); this.chill(m,p.slow,1.3); } if(this.twin('volt')) add('volt',this.roll(1,Math.ceil(power2.volt(this.has('volt'),big).max*.4))); if(w.burn){ this.ignite(m,Math.ceil(big*.12)); els.includes('fire')||els.push('fire'); } if(w.cold&&!els.includes('cold')) els.push('cold'); this.harm(m,sum,{crit,claw:true,els,parts}); const k2=sum*(this.P.leech+(this.fx.has('blood')?.015:0)); if(k2>0){ this.sip=(this.sip||0)+k2; if(this.sip>=1){ const s=Math.min(3,Math.floor(this.sip)); this.sip=Math.min(1,this.sip-s); this.heal(s,true); } } if(m.hp>0) relic.hit(this,m); }
-relic.swing(this); if(this.perk('rend',3)) this.toss.push({x:this.x+Math.cos(a)*R*.5,y:this.y+Math.sin(a)*R*.5,a,v:760,life:.62,r:44,k:.55,hit:new Set(),blade:true});
+let T=this.mobs.find(m=>m.id===c.id); if(!T||Math.hypot(T.x-this.x,T.y-this.y)-T.r>this.reach+60){ let D=this.reach+40; T=null; for(const m of this.mobs){ const d=Math.hypot(m.x-this.x,m.y-this.y)-m.r*.6; if(d<D){ D=d; T=m; } } } if(!T) return; const a=Math.atan2(T.y-this.y,T.x-this.x), R=this.span, dirs=[a]; for(const q of dirs) this.say('slash',{many:false,a:wrap(q),r:R,wide:this.w.wide,i:c.i,x:q===a?T.x:this.x+Math.cos(q)*R*.6,y:q===a?T.y:this.y+Math.sin(q)*R*.6,ox:this.x,oy:this.y});
+for(const q of dirs) tick.cut(this,q,R); for(const m of [...this.mobs]){ const dx=m.x-this.x, dy=m.y-this.y; if(!dirs.some(q=>this.inCut(dx,dy,m.r*.6,q,R))) continue; if((m.cutT||0)<this.t) m.cutN=0; m.cutT=this.t+3; const [v,crit]=this.dice(this.w[m.size],true,this.P.last&&c.i===this.combo-1), k=(m.boss?.06:m.size==='large'?.45:1)*(crit?260:150), l=Math.hypot(dx,dy)||1; if(m.dare){ m.kx+=dx/l*k*.25; m.ky+=dy/l*k*.25; } else{ m.kx+=dx/l*k; m.ky+=dy/l*k; } if(!m.boss&&!m.dare){ m.reel=Math.max(m.reel||0,(m.size==='large'?.10:.22)*(crit?1.5:1)); if(m.size!=='large'||crit) m.wind=0; } const w=this.w, s=m.boss?.15:1; if(w.stun&&this.r()<w.stun*s*Math.min(1.6,w.gap/.8)){ m.stun=Math.max(m.stun,.7); } if(w.cold&&this.r()<w.cold*s*Math.min(1.6,w.gap/.8)*(m.res.cold<100?1:.5)){ m.stun=Math.max(m.stun,.9); m.cold=1; } const wk=w.k||1, firm=this.plus*wk, big=w[m.size]+firm; const Q=STRIKE[this.combo-1]; const mul=this.grip(m)*(1+this.S.phys+(this.twin('fana')?.05*this.has('fana'):0))*this.might*(this.perk('fana',2)&&this.combo>1&&c.i===this.combo-1?1.3:1); const edge=this.has('rend')?this.twin('rend')&&m.hp>m.max*.5?1.15:1:1; let sum=this.after(m,'phys',(Math.max(v*.25,v*mul-m.ac*Math.sqrt(wk)*(this.twin('fang')?.5:1))*Q+firm*Q*this.might)*edge,(v*mul*Q+firm*Q*this.might)*edge,crit), els=[], tr=this.tru, parts={phys:sum-tr}; if(tr) parts.true=tr; m.cutN=(m.cutN||0)+1; const add=(el,x)=>{ const y=this.after(m,el,x*Q*this.elem); if(y){ sum+=y; parts[el]=y; els.push(el); } }; if(this.twin('burn')){ const p=power2.burn(this.has('burn'),big); add('fire',p.dmg*.6); this.ignite(m,p.dot); } if(this.twin('cold')){ const p=power2.cold(this.has('cold'),big); add('cold',p.dmg*.55); this.chill(m,p.slow,1.3); } if(this.twin('volt')) add('volt',this.roll(1,Math.ceil(power2.volt(this.has('volt'),big).max*.4))); if(w.burn){ this.ignite(m,Math.ceil(big*.12)); els.includes('fire')||els.push('fire'); } if(w.cold&&!els.includes('cold')) els.push('cold'); this.harm(m,sum,{crit,claw:true,els,parts}); const k2=sum*(this.P.leech+(this.fx.has('blood')?.015:0)); if(k2>0){ this.sip=(this.sip||0)+k2; if(this.sip>=1){ const s=Math.min(3,Math.floor(this.sip)); this.sip=Math.min(1,this.sip-s); this.heal(s,true); } } if(m.hp>0) relic.hit(this,m); }
+relic.swing(this); if(this.perk('rend')) this.toss.push({x:this.x+Math.cos(a)*R*.5,y:this.y+Math.sin(a)*R*.5,a,v:760,life:.62,r:44,k:.55,hit:new Set(),blade:true});
 }
 // 몸통이 할퀴는 부채꼴에 조금이라도 걸치는지. 화면에 그리는 부채꼴과 같은 모양
 inCut(dx,dy,b,a,R){ const D=Math.hypot(dx,dy); return D<=b||(D-b<=R&&Math.abs(wrap(Math.atan2(dy,dx)-a))<=this.w.wide+Math.asin(Math.min(1,b/D))); }
@@ -445,16 +449,16 @@ else if(this.pair>0&&!this.over){ this.pair--; const L=this.deal(); if(L.length)
 setTree(k){ if(Object.keys(this.pick).length||this.t>0) return; this.tree=treeOf(k,this.pas); this.cards=this.deal(); }
 // 카드 석 장. 캐릭터가 배운 것 가운데 랜덤. 최근에 배운 것은 조금 더 잘 나옴
 get auras(){ return Object.keys(AURA).filter(k=>this.has(k)); }
-isOpen(k){ const c=CARDS[k]; if(TREE[this.tree].ban.includes(k)) return false; if(c.mix) return canMix(this,k); if(c.hand&&!this.has(k)&&Object.keys(HAND).filter(q=>this.has(q)).length>=MAX_HAND) return false; return this.pas>=c.at&&this.has(k)<this.cap(k)&&(!c.of||this.has(c.of)>0); }
+isOpen(k){ const c=CARDS[k]; if(TREE[this.tree].ban.includes(k)) return false; if(c.mix) return canMix(this,k); if(c.hand&&!this.has(k)&&Object.keys(HAND).filter(q=>this.has(q)).length>=MAX_HAND) return false; return this.pas>=c.at&&this.has(k)<this.cap(k)&&(!c.of||this.has(c.of)>=FULL&&!UPS[c.of].some(q=>this.pick[q])); }
 pool(){ return Object.entries(CARDS).filter(([k])=>this.isOpen(k)).map(([k,c])=>[k,c.w*(this.has(k)?1.5:1)*(this.tips.has(k)?1.5:1)*(c.at>1&&c.at>this.pas-3?1.8:1)]); }
 deal(skip=[]){ const L=this.pool().filter(([k])=>!skip.includes(k)), out=[]; while(out.length<3&&L.length){ let q=this.r()*L.reduce((a,b)=>a+b[1],0), i=0; for(;i<L.length-1;i++){ q-=L[i][1]; if(q<=0) break; } out.push(L.splice(i,1)[0][0]); } return out; }
 // 한 단계 배우기
-take(k){ const c=CARDS[k]; if(!c) return; this.pick[k]=this.has(k)?this.has(k)+1:c.from||1; if(k==='curl'&&this.twin('curl')){ this.hp0??=this.max; const q=Math.round(this.hp0*.02); this.max+=q; this.heal(q,true); } }
+take(k){ const c=CARDS[k]; if(!c) return; this.pick[k]=this.has(k)?this.has(k)+1:c.from||1; if(k==='curl'&&this.twin('curl')){ this.hp0??=this.max; const q=Math.round(this.hp0*.035); this.max+=q; this.heal(q,true); } }
 // 다시 뽑기: 카드 한 번에 한 번만. 지금 석 장 말고 다른 것을 먼저 보여 줌
 // 새 카드 한 판: 한 번 고를 때 step단계, 모두 picks개
 fresh(step,picks,prize=''){ this.prize=prize; this.twice=step; this.picks=Math.min(picks,this.cards.length); this.taken=[]; this.rolled=false; }
 get open(){ return (this.cards||[]).filter(k=>!this.taken?.includes(k)); }
 get canRoll(){ return !!this.pend&&!this.taken?.length&&!this.rolled&&this.pool().length>this.cards.length; }
 reroll(){ if(!this.canRoll) return false; this.rolled=true; const old=this.cards, L=this.deal(old); for(const k of old) if(L.length<3&&!L.includes(k)) L.push(k); this.cards=L; return true; }
-choose(k){ if(!this.pend||k&&this.taken?.includes(k)) return; if(k){ const t0=this.tier(k), first=!this.has(k), c=CARDS[k]; for(let i=0;i<(this.twice||1);i++) if(this.has(k)<this.cap(k)) this.take(k); else if(c.of&&this.has(c.of)<this.cap(c.of)) this.take(c.of); if(first&&this.fx.has('three')&&!this.gift&&c.aura){ this.gift=true; this.pick[k]=Math.max(5,this.pick[k]); } this.say('pick',{k,n:this.pick[k],combo:0}); if(c.of||first&&c.aura) this.say('awake',{k:c.of||k,rank:c.aura?3:1,name:c.name}); else if(this.tier(k)>t0&&PERK[k]) this.say('awake',{k,rank:this.tier(k),name:`${c.name} ${this.tier(k)*TIER}단계`}); if(k==='heal'&&t0<2&&this.perk('heal',2)){ const q=Math.round(this.max*.12); this.max+=q; this.heal(q,true); } } else this.heal(10); if(k&&--this.picks>0){ this.taken.push(k); return; } this.twice=1; this.pend=0; this.cards=null; }
+choose(k){ if(!this.pend||k&&this.taken?.includes(k)) return; if(k){ const t0=this.tier(k), first=!this.has(k), c=CARDS[k]; for(let i=0;i<(this.twice||1);i++) if(this.has(k)<this.cap(k)) this.take(k); else if(c.of&&this.has(c.of)<this.cap(c.of)) this.take(c.of); if(first&&this.fx.has('three')&&!this.gift&&c.aura){ this.gift=true; this.pick[k]=Math.max(3,this.pick[k]); } this.say('pick',{k,n:this.pick[k],combo:0}); if(c.of||first&&c.aura) this.say('awake',{k:c.of||k,rank:c.aura?3:1,name:c.name}); else if(this.tier(k)>t0&&PERK[k]) this.say('awake',{k,rank:this.tier(k),name:`${c.name} ${this.tier(k)*TIER}단계`}); if(k==='heal'&&t0<2&&this.perk('heal',2)){ const q=Math.round(this.max*.12); this.max+=q; this.heal(q,true); } } else this.heal(10); if(k&&--this.picks>0){ this.taken.push(k); return; } this.twice=1; this.pend=0; this.cards=null; }
 }

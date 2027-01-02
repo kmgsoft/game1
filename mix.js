@@ -1,7 +1,7 @@
-// 합체 스킬 24가지: 직접 쓰는 스킬(기준)이 5단계, 짝 스킬이 1단계만 되면 카드로 나옴. 기준 스킬 하나에 합체는 하나만. 규칙만 있고 그림은 arena.js
-import {power2} from './vs.js'; import {tick} from './tick.js';
+// 합체 스킬 24가지: 직접 쓰는 스킬(기준)이 3단계, 짝 스킬이 1단계만 되면 카드로 나옴. 기준 스킬 하나에 합체는 하나만. 규칙만 있고 그림은 arena.js
+import {power2} from './vs.js'; import {tick} from './tick.js'; import {HAND} from './hand.js';
 const TAU=Math.PI*2;
-export const MIX_AT=5;
+export const MIX_AT=3;
 // 이름: [기준, 짝, 합체 이름, 설명]
 export const MIX={
 spin_orbit:['spin','orbit','뼈다귀 폭풍','돌 때 뼈다귀 고리 추가'],spin_cold:['spin','cold','눈보라 팽이','돌며 느리게, 끝나면 얼림'],spin_burn:['spin','burn','불 회오리','지나간 길에 불'],spin_ward:['spin','ward','철벽 팽이','날아오는 것 되돌려 보냄'],spin_bark:['spin','bark','확성기 팽이','돌며 계속 밀쳐냄'],spin_fang:['spin','fang','믹서기','한 놈을 물고 휘두르다 던짐'],
@@ -24,7 +24,7 @@ extra:g=>g.boneT>0?g.boneX:0,
 // 스킬을 쓴 순간
 use(g,k){ const q=mixOf(g,k); if(!q) return; const say=(o={})=>g.say('mix',{k:k+'_'+q,x:g.x,y:g.y,...o});
 if(k==='spin'){ g.mixT=0; g.blend=null; if(q==='fang'){ const m=near(g,230).filter(m=>!m.boss&&!m.dare&&m.size!=='large').sort((a,b)=>b.hp-a.hp)[0]; if(m) g.blend=m; } if(q!=='fang'||g.blend) say(); }
-else if(k==='bark'){ const R=150*(1+.05*(g.has('bark')-1))*g.area; if(q==='volt'){ const L=near(g,R).sort(()=>g.r()-.5).slice(0,12); g.say('pulse',{k:'volt',r:R,n:5,hit:L.map(m=>[m.x,m.y,m.id])}); for(const m of L) hit(g,m,.9,'volt'); say(); }
+else if(k==='bark'){ const R=HAND.bark.r(g.has('bark'))*g.area; if(q==='volt'){ const L=near(g,R).sort(()=>g.r()-.5).slice(0,12); g.say('pulse',{k:'volt',r:R,n:5,hit:L.map(m=>[m.x,m.y,m.id])}); for(const m of L) hit(g,m,.9,'volt'); say(); }
 else if(q==='cold'){ const T=g.closest(420), a=T?Math.atan2(T.y-g.y,T.x-g.x):g.face>0?0:Math.PI, len=R*1.9; say({a,r:len}); for(const m of near(g,len)){ const b=Math.atan2(m.y-g.y,m.x-g.x), w=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a))); if(w<.55||d2(m,g.x,g.y)<60){ hit(g,m,.55,'cold'); g.chill(m,.5,2.5); freeze(m,.8); } } }
 else if(q==='orbit'){ const T=g.closest(480), a=T?Math.atan2(T.y-g.y,T.x-g.x):g.face>0?0:Math.PI; toss(g,a,{v:620,life:1.3,back:.65,r:44,k:1.3,big:true}); say({a}); }
 else{ const p=g.sk('bark').map(v=>Math.max(1,Math.round(v*.4*(1+.10*g.st('bark'))))); for(let i=0;i<3;i++){ const a=i/3*TAU+g.r(); g.dogs.push({x:g.x+Math.cos(a)*130,y:g.y+Math.sin(a)*130,t:.35+i*.3,r:R*.75,p}); } say({dogs:g.dogs.slice(-3).map(d=>[d.x,d.y])}); } }

@@ -35,6 +35,7 @@ audio/crit0.wav
 audio/slash0.wav
 audio/flip.mp3
 audio/bot0.wav
+audio/rip0.wav
 audio/man1.wav
 audio/clang0.wav
 audio/bug0.wav
@@ -59,6 +60,8 @@ audio/man0.wav
 audio/paw3.wav
 audio/boss.mp3
 audio/gun1.wav
+audio/rake0.wav
+audio/rake2.wav
 audio/beast0.wav
 audio/hit3.wav
 audio/steal.wav
@@ -75,6 +78,7 @@ audio/slash1.wav
 audio/world0.mp3
 audio/ow2.wav
 audio/ooze1.wav
+audio/rip1.wav
 audio/clear.mp3
 audio/tick2.wav
 audio/paw0.wav
@@ -85,10 +89,12 @@ audio/holy.wav
 audio/hit0.wav
 audio/bone0.wav
 audio/hurt.wav
+audio/rake3.wav
 audio/drop.mp3
 audio/ow0.wav
 audio/zap1.wav
 audio/bossin.mp3
+audio/rake1.wav
 audio/bark0.wav
 audio/ooze0.wav
 audio/world2.mp3
@@ -178,6 +184,12 @@ s/h_wood.webp
 s/m_ufo.webp
 s/h_hhorn.webp
 s/h_cloth.webp
+kit/kit.js
+kit/id.js
+licenses/voices-Supertonic.txt
+licenses/Jua-OFL.txt
+licenses/rocketbox-MIT.txt
+licenses/phaser-MIT.txt
 img/f_crack.webp
 img/mf_zombie.webp
 img/f_stink.webp
@@ -277,9 +289,4 @@ img/au_fana.webp
 img/mf_ladybug.webp
 img/p_5.webp
 img/p_4.webp
-img/f_ember.webpaudio/rake0.wav
-audio/rake1.wav
-audio/rake2.wav
-audio/rake3.wav
-audio/rip0.wav
-audio/rip1.wav
+img/f_ember.webp

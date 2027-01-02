@@ -1,15 +1,15 @@
 // 직접 쓰는 스킬 여섯 가지. 쿨타임이 차면 버튼으로 쓰고(use), 자동으로 해 두면 쓸 만한 때 알아서 씀(want). 한 판에 네 종류까지만 배움
 export const MAX_HAND=4;
-import {tick} from './tick.js'; import {power2} from './vs.js'; import {mix,mixOf} from './mix.js';
-const TAU=Math.PI*2, lift=n=>1+.06*(n-1);
+import {tick} from './tick.js'; import {power2,WIDE} from './vs.js'; import {mix,mixOf} from './mix.js';
+const TAU=Math.PI*2, lift=n=>1+.06*WIDE*(n-1);
 // cd=단계별 쿨타임(초), len=이어지는 시간(초), r=닿는 거리
 export const HAND={
-fang:{name:'물어뜯기',cd:n=>8-.21*(n-1),r:()=>250,k:n=>6.5*lift(n),wide:120,rest:.5},
-spin:{name:'발톱 폭풍',cd:n=>14-.28*(n-1),len:()=>2,r:n=>200*(1+.05*(n-1)),k:n=>.35*(1+.02*(n-1))},
-curl:{name:'웅크리기',cd:n=>16-.36*(n-1),len:()=>2},
-cure:{name:'털기',cd:n=>14-.36*(n-1),len:()=>2},
-heal:{name:'간식',cd:n=>35-.71*(n-1),k:n=>.15+.005*(n-1)},
-bark:{name:'왈왈',cd:n=>15-.2*(n-1),r:n=>Math.round(150*(1+.05*(n-1)))}};
+fang:{name:'물어뜯기',cd:n=>8-.21*(n-1)*WIDE,r:()=>250,k:n=>6.5*lift(n),wide:120,rest:.5},
+spin:{name:'발톱 폭풍',cd:n=>14-.28*(n-1)*WIDE,len:()=>2,r:n=>200*(1+.05*(n-1)*WIDE),k:n=>.35*(1+.02*(n-1)*WIDE)},
+curl:{name:'웅크리기',cd:n=>16-.36*(n-1)*WIDE,len:()=>2},
+cure:{name:'털기',cd:n=>14-.36*(n-1)*WIDE,len:()=>2},
+heal:{name:'간식',cd:n=>35-.71*(n-1)*WIDE,k:n=>.15+.005*(n-1)*WIDE},
+bark:{name:'왈왈',cd:n=>15-.2*(n-1)*WIDE,r:n=>Math.round(150*(1+.05*(n-1)*WIDE))}};
 const far=(g,m)=>Math.hypot(m.x-g.x,m.y-g.y)-m.r*.6, around=(g,r)=>g.mobs.filter(m=>m.hp>0&&far(g,m)<r);
 // 지금 갖고 있는 스킬들과 남은 쿨타임(0~1)
 export const owned=g=>Object.keys(HAND).filter(k=>g.has(k));
@@ -17,7 +17,7 @@ export const wait=(g,k)=>Math.max(0,(g.cd[k]||0)/HAND[k].cd(g.has(k)));
 // 할퀴기 한 번(여러 번 할퀴면 다 합쳐서)의 피해에 k배. 치명타는 보통대로
 const blow=(g,m,k)=>{ const [v,crit]=g.dice(g.w[m.size]); return [Math.max(1,Math.round((v+g.plus)*g.claws*k*g.might)),crit]; };
 // 발톱 폭풍 한 대: 할퀴기에 붙는 오라 피해(불타는·얼음·번개 발톱)도 같은 비율로 붙음. 속성 폭풍을 배우면 속성은 1.4배
-const whirl=(g,m,k)=>{ const [v,crit]=blow(g,m,k), parts={phys:g.after(m,'phys',v)}, els=[], big=g.w[m.size]+g.plus*(g.w.k||1), add=(el,x)=>{ const y=g.after(m,el,x*k*g.claws*g.elem*(g.twin('spin')?1.4:1)); if(y>0){ parts[el]=y; els.push(el); } };
+const whirl=(g,m,k)=>{ const [v,crit]=blow(g,m,k), ph=g.after(m,'phys',v,v,crit), parts=g.tru?{phys:ph-g.tru,true:g.tru}:{phys:ph}, els=[], big=g.w[m.size]+g.plus*(g.w.k||1), add=(el,x)=>{ const y=g.after(m,el,x*k*g.claws*g.elem*(g.twin('spin')?1.4:1)); if(y>0){ parts[el]=y; els.push(el); } };
 if(g.twin('burn')){ const p=power2.burn(g.has('burn'),big); add('fire',p.dmg*.6); g.ignite(m,p.dot); } if(g.twin('cold')){ const p=power2.cold(g.has('cold'),big); add('cold',p.dmg*.55); g.chill(m,p.slow,1.3); } if(g.twin('volt')) add('volt',g.roll(1,Math.ceil(power2.volt(g.has('volt'),big).max*.4)));
 if(g.w.burn&&!els.includes('fire')) els.push('fire'); if(g.w.cold&&!els.includes('cold')) els.push('cold'); g.harm(m,Object.values(parts).reduce((a,b)=>a+b,0),{crit,k:'spin',els,parts}); };
 // 물어뜯을 놈: 대장, 정예, 성난 놈, 그다음은 체력이 많이 남은 놈
