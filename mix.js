@@ -4,12 +4,12 @@ const TAU=Math.PI*2;
 export const MIX_AT=5;
 // 이름: [기준, 짝, 합체 이름, 설명]
 export const MIX={
-spin_orbit:['spin','orbit','뼈다귀 폭풍','도는 동안 바깥에 뼈다귀 고리가 생겨 때리고 잠깐 기절시킴'],spin_cold:['spin','cold','눈보라 팽이','도는 동안 점점 느려지게 하고, 끝날 때 한꺼번에 얼림'],spin_burn:['spin','burn','불 회오리','지나간 길에 불길이 남아 탐'],spin_ward:['spin','ward','철벽 팽이','날아오는 것을 쏜 놈 쪽으로 되돌려 보냄'],spin_bark:['spin','bark','확성기 팽이','돌면서 계속 짖어 사방으로 밀쳐냄'],spin_fang:['spin','fang','믹서기','한 놈을 물고 돌며 몽둥이처럼 휘두르다 집어던짐'],
-fang_cold:['fang','cold','얼음 깨물기','물면 얼음 파편이 터짐. 얼거나 느려진 놈은 40% 더 아픔'],fang_volt:['fang','volt','전기 이빨','물린 놈에서 여섯 마리에게 벼락이 퍼짐'],fang_orbit:['fang','orbit','뼈 뽑기','물 때마다 뼈다귀 하나가 8초 동안 더 돎 (세 개까지)'],fang_fana:['fang','fana','미친 개','한 번에 세 놈을 잇달아 뭄. 둘째부터는 절반'],
-bark_volt:['bark','volt','천둥 왈왈','짖은 범위에 벼락이 쏟아짐'],bark_cold:['bark','cold','겨울 입김','앞쪽을 길게 얼려 버림'],bark_orbit:['bark','orbit','뼈 대포','커다란 뼈다귀가 날아갔다 돌아오며 때림'],bark_fana:['bark','fana','동네 개 떼창','유령 개 셋이 나타나 같이 짖음'],
-curl_orbit:['curl','orbit','고슴도치','몸을 펴면서 뼈다귀를 사방으로 쏨'],curl_cold:['curl','cold','눈덩이','웅크린 채 굴러다니며 커지고, 부딪힌 놈을 들이받아 느리게 함'],curl_ward:['curl','ward','거북이','다 웅크리면 보호막이 바로 참'],curl_bark:['curl','bark','깜짝이야','몸을 펴며 크게 짖어 2.5초 동안 다 도망감'],
-cure_cold:['cure','cold','젖은 개','바닥이 빙판이 되어 몹이 미끄러져 넘어짐'],cure_volt:['cure','volt','정전기','털이 곤두서 5초 동안 가까운 놈을 감전시킴'],cure_fang:['cure','fang','진드기 대포','붙은 진드기와 털 뭉치를 가까운 놈들에게 쏨'],
-heal_burn:['heal','burn','매운 간식','먹고 3초 동안 불을 뿜음'],heal_orbit:['heal','orbit','뼈 간식','회복 1.2배, 뼈다귀 둘이 10초 동안 더 돎'],heal_ward:['heal','ward','비상식량','먹으면 보호막 한 장이 바로 생김']};
+spin_orbit:['spin','orbit','뼈다귀 폭풍','돌 때 뼈다귀 고리 추가'],spin_cold:['spin','cold','눈보라 팽이','돌며 느리게, 끝나면 얼림'],spin_burn:['spin','burn','불 회오리','지나간 길에 불'],spin_ward:['spin','ward','철벽 팽이','날아오는 것 되돌려 보냄'],spin_bark:['spin','bark','확성기 팽이','돌며 계속 밀쳐냄'],spin_fang:['spin','fang','믹서기','한 놈을 물고 휘두르다 던짐'],
+fang_cold:['fang','cold','얼음 깨물기','물면 파편, 언 놈 피해 +40%'],fang_volt:['fang','volt','전기 이빨','물면 6마리에게 벼락'],fang_orbit:['fang','orbit','뼈 뽑기','물면 8초간 뼈다귀 +1 (최대 3)'],fang_fana:['fang','fana','미친 개','세 놈 연속 묾, 둘째부터 절반'],
+bark_volt:['bark','volt','천둥 왈왈','짖은 곳에 벼락'],bark_cold:['bark','cold','겨울 입김','앞쪽을 길게 얼림'],bark_orbit:['bark','orbit','뼈 대포','큰 뼈다귀가 갔다 돌아옴'],bark_fana:['bark','fana','동네 개 떼창','유령 개 셋이 같이 짖음'],
+curl_orbit:['curl','orbit','고슴도치','몸을 펴며 뼈다귀 발사'],curl_cold:['curl','cold','눈덩이','굴러다니며 들이받고 느리게'],curl_ward:['curl','ward','거북이','웅크린 뒤 보호막 충전'],curl_bark:['curl','bark','깜짝이야','몸을 펴면 2.5초간 몹 도망'],
+cure_cold:['cure','cold','젖은 개','빙판에 몹이 넘어짐'],cure_volt:['cure','volt','정전기','5초간 가까운 놈 감전'],cure_fang:['cure','fang','진드기 대포','진드기와 털 뭉치 발사'],
+heal_burn:['heal','burn','매운 간식','먹고 3초간 불 뿜기'],heal_orbit:['heal','orbit','뼈 간식','회복 1.2배, 10초간 뼈다귀 +2'],heal_ward:['heal','ward','비상식량','먹으면 보호막 +1']};
 export const mixOf=(g,k)=>{ for(const q in MIX) if(MIX[q][0]===k&&g.pick[q]) return MIX[q][1]; return null; };
 // 이 합체를 지금 고를 수 있는지
 export const canMix=(g,q)=>{ const [a,b]=MIX[q]; return !g.pick[q]&&!mixOf(g,a)&&g.has(a)>=MIX_AT&&g.has(b)>0; };
