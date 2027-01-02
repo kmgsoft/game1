@@ -5,6 +5,7 @@ back.js
 claw.js
 craft.js
 forge.js
+fxtest.js
 gear.js
 hand.js
 holy.js

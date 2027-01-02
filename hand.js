@@ -4,8 +4,8 @@ import {tick} from './tick.js'; import {power2,WIDE} from './vs.js'; import {mix
 const TAU=Math.PI*2, lift=n=>1+.06*WIDE*(n-1);
 // cd=단계별 쿨타임(초), len=이어지는 시간(초), r=닿는 거리
 export const HAND={
-fang:{name:'물어뜯기',cd:n=>6-.15*(n-1)*WIDE,r:()=>250,k:n=>12*lift(n),toss:n=>5*lift(n),wide:120,rest:.5},
-spin:{name:'발톱 폭풍',cd:n=>10-.2*(n-1)*WIDE,len:()=>2,r:n=>200*(1+.05*(n-1)*WIDE),k:n=>.8*(1+.02*(n-1)*WIDE)},
+fang:{name:'물어뜯기',cd:n=>6-.15*(n-1)*WIDE,r:()=>250,k:n=>16*lift(n),toss:n=>7*lift(n),wide:120,rest:.5},
+spin:{name:'발톱 폭풍',cd:n=>10-.2*(n-1)*WIDE,len:()=>2,r:n=>200*(1+.05*(n-1)*WIDE),k:n=>1.08*(1+.02*(n-1)*WIDE)},
 curl:{name:'웅크리기',cd:n=>16-.36*(n-1)*WIDE,len:()=>2},
 cure:{name:'털기',cd:n=>14-.36*(n-1)*WIDE,len:()=>2},
 heal:{name:'간식',cd:n=>35-.71*(n-1)*WIDE,k:n=>.15+.005*(n-1)*WIDE},
