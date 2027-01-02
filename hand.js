@@ -37,7 +37,7 @@ cure(g){ const had=[['poison',g.pois],['curse',g.curse],['hex',g.hex],['fire',g.
 heal(g){ if(g.hp>=g.max) return false; const n=Math.round(g.max*HAND.heal.k(g.has('heal'))*(g.perk('heal',3)&&g.hp<g.max/2?1.5:1)*(mixOf(g,'heal')==='orbit'?1.2:1)); g.say('hand',{k:'heal'}); g.heal(n); if(g.perk('heal')) g.cheer=Math.max(g.cheer||0,3); return true; },
 bark(g){ const n=g.has('bark'), st=g.st('bark'), D=g.sk('bark').map(v=>Math.max(1,Math.round(v*(1+.10*st)))); for(let i=0;i<(g.twin('bark')?2:1);i++) g.zones.push({k:'bark',stun:g.wake('bark')?1:0,follow:true,x:0,y:0,r:HAND.bark.r(n)*g.area,wait:i*.35,full:1,clear:g.perk('bark'),dice:D,n:Math.min(5,Math.round(st))}); return true; }};
 // 쓰기. 쿨타임이 안 찼거나 쓸 데가 없으면(물 놈이 없음, 체력이 가득) false
-export function use(g,k){ if(g.over||g.pend||!HAND[k]||!g.has(k)||g.cd[k]>0) return false; g.cd[k]=HAND[k].cd(g.has(k)); if(!DO[k](g)){ g.cd[k]=0; return false; } mix.use(g,k); return true; }
+export function use(g,k){ if(g.over||g.pend||!HAND[k]||!g.has(k)||g.cd[k]>0) return false; g.cd[k]=HAND[k].cd(g.has(k))*(g.fx.has('quick')?.9:1); if(!DO[k](g)){ g.cd[k]=0; return false; } mix.use(g,k); return true; }
 // 매 순간: 쿨타임 줄이기, 이어지는 스킬 처리, 자동이면 알아서 쓰기
 export function step(g,dt){
 for(const k in g.cd) g.cd[k]=Math.max(0,g.cd[k]-dt);
