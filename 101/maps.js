@@ -1,5 +1,5 @@
 // 맵 100개: 목록(MAPS)에 무엇을 어디에 놓을지만 적어 두면, 배치기가 안 겹치게 자리를 잡음. 앞 다섯 개(손으로 만든 판)도 여기 목록에 끼워 넣음
-import * as X from './props.js'; import * as Y from './props2.js'; import {full} from './look.js'; import * as T from './lib/lib.js'; import {STAGE as FIVE,room,skyline,tufts} from './stages.js';
+import * as X from './props.js'; import * as Y from './props2.js'; import {full} from './look.js'; import * as T from './lib/lib.js'; import {STAGE as FIVE,room,skyline,tufts} from './stages.js'; import {LESSON} from './lessons.js';
 const PI=Math.PI, SC=X.SC, M=(k,s=1,o={})=>k?full(k,s,o):new T.MeshStandardMaterial({roughness:.95,...o});
 // 판마다 늘 같은 배치가 나오게 씨앗으로 굴리는 난수
 let seed=1; const sow=s=>{ seed=7; for(const c of s) seed=(seed*31+c.charCodeAt(0))%2147483646+1; }; const rnd=(a=1,b)=>{ seed=(seed*16807)%2147483647; const q=(seed-1)/2147483646; return b===undefined?q*a:a+q*(b-a); };
@@ -58,7 +58,7 @@ function space(){ const c=document.createElement('canvas'); c.width=2048; c.heig
 // 이 판에 필요한 스캔 모델 이름 뽑기
 const scansOf=S=>{ const s=JSON.stringify([S.W,S.S,S.H,S.G,S.at,S.lamp]), L=new Set(); for(const m of s.matchAll(/[a-z_0-9]+/g)) if(SC[m[0]]) L.add(m[0]); for(const m of s.matchAll(/auto:([a-z]+)/g)) L.add('car_'+m[1]); return [...L].join(' '); };
 const IN={env:'small_empty_room_1',envK:.62,sunK:4.6,sun:[-5,5.2,-8],fill:[1.1,0xfff4e6],exp:1.02,sky:'suburban_garden',skyR:1}, OUT={envK:.95,sunK:3.8,sun:[7,10,8],exp:.98,out:1};
-export const KIND=['집','일터','가게','놀이터','공공장소','길거리','자연','별난 곳'];
+export const KIND=['집','일터','가게','놀이터','공공장소','길거리','자연','별난 곳','배우기'];
 // 실내 판 적기: i(이름표, 이름, 한마디, 갈래, [가로,세로,높이], [바닥,크기,색], [벽,색], {W 벽가, G 줄, S 흩어놓기, H 벽걸이 …})
 const A=[], i=(id,name,sub,cat,size,fl,wl,o)=>A.push({id,name,sub,cat,size,fl,wl,spawn:[0,size[1]/2-3.1,0],lim:[size[0]/2-.3,size[1]/2-.3],...IN,...o,make:W=>{ sow(id); indoor(W,A.byId[id]); }}), o=(id,name,sub,cat,lim,gr,q)=>A.push({id,name,sub,cat,lim,gr,spawn:[0,lim[1]-.6,0],...OUT,...q,make:W=>{ sow(id); outdoor(W,A.byId[id]); }});
 const WOOD=['floor',1.6,0xffffff], PARQ=['parq',1.8,0xffffff], OW=['owood',2,0xffffff], TILE=['wtile',1.2,0xffffff], CONC=['cfloor',2.6,0xb0aca6], MARB=['marble',2.2,0xffffff], CARP=c=>['carpet',1.1,c], WH=['plaster','#e8e2d6'], GR=['plaster','#d2d6d8'], BRK=['brick','#ffffff'], TW=['wtile','#ffffff'];
@@ -179,4 +179,4 @@ i('everything','아무거나 다 있는 방','기획 회의 안 함',7,[18,14,3.
 A.byId=Object.fromEntries(A.map(s=>[s.id,s])); for(const s of A) s.scan=scansOf(s);
 // 번화가까지 합쳐 한 줄로. 갈래 순서대로 늘어놓음
 const city=FIVE.find(s=>s.id==='city'); Object.assign(city,{cat:5,tx:[]}); for(const s of A) s.tx=[s.fl?.[0],s.gr?.[0],...(s.pad||[]).map(p=>p[0])].filter(Boolean);
-export const STAGE=[...A,city].map((s,k)=>[s,k]).sort((a,b)=>a[0].cat-b[0].cat||a[1]-b[1]).map(q=>q[0]);
+export const STAGE=[...A,city].map((s,k)=>[s,k]).sort((a,b)=>a[0].cat-b[0].cat||a[1]-b[1]).map(q=>q[0]).concat(LESSON);
