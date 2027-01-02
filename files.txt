@@ -277,4 +277,9 @@ img/au_fana.webp
 img/mf_ladybug.webp
 img/p_5.webp
 img/p_4.webp
-img/f_ember.webp
+img/f_ember.webpaudio/rake0.wav
+audio/rake1.wav
+audio/rake2.wav
+audio/rake3.wav
+audio/rip0.wav
+audio/rip1.wav
