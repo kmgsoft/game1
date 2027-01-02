@@ -1,6 +1,6 @@
 // 속성 이펙트를 눌러 보고 고르는 시험 화면. 게임 주소 끝에 ?fx 를 붙이면 열림. 앱과 토스에는 안 들어감
 import {STYLES} from './slash.js'; import {GEAR} from './vs.js';
-const NAME={burn:'불',cold:'얼음',volt:'번개'}, pick={burn:1,cold:0,volt:0}, on={burn:true,cold:false,volt:false}, wait=ms=>new Promise(r=>setTimeout(r,ms));
+const NAME={burn:'불',cold:'얼음',volt:'번개'}, pick={burn:2,cold:2,volt:2}, on={burn:true,cold:false,volt:false}, wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function start(scene){
 for(let i=0;i<200&&document.querySelector('#home').hidden;i++) await wait(100); document.querySelector('#home .big[data-n]').click(); for(let i=0;i<200&&document.querySelector('#panel').hidden;i++) await wait(100); await wait(400); document.querySelector('#panel .go')?.click(); await wait(900); if(!document.querySelector('#panel').hidden) document.querySelector('#panel .card:not([disabled])')?.click(); await wait(300);
 // 안 끝나는 판: 몹은 안 죽고 강아지도 안 다침. 카드와 전리품도 안 나옴
