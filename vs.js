@@ -108,6 +108,8 @@ export const wardT=n=>Math.max(5,+(17-str(n)*1.8).toFixed(1));
 export const advise=n=>{ const S=castOf(n).list, m=moodOf(n), L=new Set(), any=s=>S.some(i=>s.split(' ').includes(i)); if(any('zbear beetle guard scorp worker golem minebot')||m==='tough') L.add('ward'); if(m==='horde'||any('ladybug zrat jelly rat wasp bat')) L.add('spin'); if(m==='fierce'||any('mantis alien broom punk dogbot xhound worm')) L.add('curl'); if(any('zrabbit zombie')||m==='king') L.add('fang'); if(n%50>1&&S.filter(i=>ZOO[i].ail).length>1||S.some(i=>ZOO[i].ail&&castOf(n).rate[i]>2)) L.add('cure'); return L; };
 // 광분 오라가 몹 공격속도를 깎는 비율
 const dullOf=n=>.01*Math.min(FULL,n||0);
+// 광분 오라: 단계마다 기본공격 닿는 거리가 늘어 15단계면 1.7배
+const farOf=n=>.7*Math.min(FULL,n||0)/FULL;
 const quickOf=n=>.07+.075*(eff(n)-1)*.75, T1=(k,n)=>`${HAND[k].cd(n).toFixed(1)}초마다`;
 // at=캐릭터가 몇 레벨에 배우는지. 오라 셋은 7·14·21레벨. 모든 오라는 1단계부터 시작하고 범위도 같음
 export const SK_MAX=10;
@@ -128,7 +130,7 @@ bark:C1('왈왈 짖기',1,7,n=>`${T1('bark',n)} 충격파로 밀쳐냄`,{hand:1,
 heal:C1('간식 먹기',1,7,n=>`${T1('heal',n)} 체력 ${r0(HAND.heal.k(n)*100)}% 회복`,{hand:1}),
 orbit:C1('도는 뼈다귀',1,8,n=>`뼈다귀 ${1+r0(str(n))}개가 돌며 때림`,{skill:1}),
 curl:C1('웅크리기',2,8,n=>`${T1('curl',n)} 2초간 피해 -80%`,{hand:1}),
-fana:C1('광분 오라',3,13,n=>`내 공속 +${r0(quickOf(n)*100)}%, 몹 공속 -${r0(dullOf(n)*100)}%`,{aura:1,from:1}),
+fana:C1('광분 오라',3,13,n=>`내 공속 +${r0(quickOf(n)*100)}%, 몹 공속 -${r0(dullOf(n)*100)}%, 할퀴기 범위 +${r0(farOf(n)*100)}%`,{aura:1,from:1}),
 spin:C1('발톱 폭풍',4,9,n=>`${T1('spin',n)} 2초간 돌며 할큄`,{hand:1}),
 cure:C1('부르르 털기',5,7,n=>`${T1('cure',n)} 상태이상 제거, 2초 면역`,{hand:1}),
 ward:C1('보호막',8,7,n=>`${wardT(n)}초마다 한 대 막음`,{def:1}),
@@ -239,7 +241,7 @@ get elem(){ return (1+(this.el+this.P.el)/100)*this.might; }
 get W(){ return auraW(this.w,this.plus); }
 get gap(){ return this.w.gap*(this.hex>0?1.25:1)/(1+(this.has('fana')?quickOf(this.has('fana')):0)+(this.frenzy>this.t?.03*this.rage:0)+(this.fx.has('haste')?.10:0)+this.S.haste+(this.fx.has('berserk')?.45*(1-this.hp/this.max):0)); }
 get span(){ return this.reach+24; }
-get reach(){ return Math.min(470,this.w.reach*(1+this.S.area)*(this.fx.has('giant')?1.15:1)*(1+REND.r*this.st('rend'))*(1+this.P.size)); }
+get reach(){ return Math.min(470,this.w.reach*(1+this.S.area)*(this.fx.has('giant')?1.15:1)*(1+REND.r*this.st('rend'))*(1+farOf(this.has('fana')))*(1+this.P.size)); }
 get clean(){ return 1+this.P.clean; }
 get sick(){ return this.pois>0||this.curse>0||this.hex>0||this.burnMe>0; }
 // 상태이상 걸기. 이미 걸려 있으면 시간만 다시 채움
