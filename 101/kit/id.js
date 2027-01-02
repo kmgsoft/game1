@@ -1,7 +1,9 @@
 // 이 게임에만 해당하는 값. 팔기 전에 BIZ 네 칸을 꼭 채울 것 (비어 있으면 스토어용 빌드가 멈춤)
 const BIZ={no:'',sale:'',addr:'',tel:''}; // 사업자등록번호, 통신판매업 신고번호, 사업장 주소, 고객 전화
+// 플레이스토어에 올라간 내 다른 게임 [이름, 앱 아이디]. 진짜로 올라간 뒤에만 적을 것. 토스판에는 규정 때문에 안 나옴
+const MORE=[];
 const TOSS=!!window.KTOSS, SHOP=TOSS?'토스':'Google Play';
-export const ID={key:"g101",name:"다 부셔",ver:"1.0.0",mail:"kmgsoft01@gmail.com",price:'1,000원',item:"특수무기 무제한",gives:"천둥망치, 불의 대검, 서리 도끼, 지진 망치를 광고 없이 모든 판에서 쓸 수 있어요.",saves:["smash101"],age:'이용 등급은 스토어에 표시된 것을 따라요',
+export const ID={key:"g101",name:"다 부셔",ver:"1.0.0",mail:"kmgsoft01@gmail.com",price:'1,000원',item:"특수무기 무제한",gives:"천둥망치, 불의 대검, 서리 도끼, 지진 망치를 광고 없이 모든 판에서 쓸 수 있어요.",saves:["smash101"],more:MORE,age:'이용 등급은 스토어에 표시된 것을 따라요',
 seller:['케이엠지소프트 (KMG Soft) · 대표 김서준',BIZ.no&&'사업자등록번호 '+BIZ.no,BIZ.sale&&'통신판매업 신고 '+BIZ.sale,BIZ.addr,BIZ.tel&&'전화 '+BIZ.tel,'문의 kmgsoft01@gmail.com'].filter(Boolean),
 terms:[['1. 게임 이용','이 약관은 케이엠지소프트가 만든 게임 다 부셔에 적용돼요. 회원 가입 없이 쓸 수 있고, 게임 기록은 이 기기에 저장돼요. 앱을 지우거나 기기를 바꾸면 기록이 사라질 수 있어요.'],
 ['2. 파는 것',"특수무기 무제한: 천둥망치, 불의 대검, 서리 도끼, 지진 망치를 광고 없이 모든 판에서 쓸 수 있어요. 한 번만 결제하며 정기 결제가 아니에요. 값은 결제 창에 나온 금액이 맞아요.",'결제는 '+SHOP+' 인앱 결제로 해요. 같은 계정으로 들어오면 앱을 다시 깔아도 산 기록을 다시 불러올 수 있어요.'],
@@ -16,4 +18,4 @@ TOSS?['끄는 방법','토스 앱 설정에서 광고 정보 이용을 바꿀 �
 ['지우는 방법','앱 정보 > 저장공간 > 데이터 삭제를 누르거나 앱을 지우면 기기에 있는 게임 기록이 지워져요.'],
 ['어린이','이 게임은 만 14세 미만 어린이를 대상으로 만들지 않았고, 어린이의 개인정보를 일부러 모으지 않아요.'],
 ['개인정보 보호책임자','김서준 · kmgsoft01@gmail.com. 궁금한 점이나 요청은 여기로 보내 주세요.'],['시행일','2027년 1월 2일부터 적용돼요.']],
-credit:[["글꼴", "Do Hyeon, SIL Open Font License 1.1"], ["3D 엔진", "three.js, MIT License"], ["물리 계산", "Rapier, Apache License 2.0"], ["그림자·색감 효과", "N8AO, postprocessing (오픈소스)"], ["음악", "직접 작곡. 악기 소리는 GeneralUser GS (S. Christian Collins)"], ["물건·무기·하늘", "Poly Haven, CC0"], ["쿠미와 티모", "직접 만듦"], ["알림", "각 자료의 사용 조건 전문은 게임 안 licenses 폴더에 함께 들어 있어요. 게임에 나오는 이름과 물건은 지어낸 것이며 실제 상표와 관계가 없어요."]]};
+credit:[["글꼴", "Do Hyeon, SIL Open Font License 1.1"], ["3D 엔진", "three.js, MIT License"], ["물리 계산", "Rapier, Apache License 2.0"], ["그림자·색감 효과", "N8AO, postprocessing (오픈소스)"], ["음악", "직접 작곡. 악기 소리는 GeneralUser GS (S. Christian Collins)"], ["물건·무기·하늘", "Poly Haven, CC0"], ["사람·양복·구두·머리", "MakeHuman 공용 자료, CC0"], ["1인칭 손", "WebXR Input Profiles (Amazon), MIT License"], ["알림", "각 자료의 사용 조건 전문은 게임 안 licenses 폴더에 함께 들어 있어요. 게임에 나오는 이름과 물건은 지어낸 것이며 실제 상표와 관계가 없어요."]]};
