@@ -30,7 +30,7 @@ else if(q==='orbit'){ const T=g.closest(480), a=T?Math.atan2(T.y-g.y,T.x-g.x):g.
 else{ const p=g.sk('bark').map(v=>Math.max(1,Math.round(v*.4*(1+.10*g.st('bark'))))); for(let i=0;i<3;i++){ const a=i/3*TAU+g.r(); g.dogs.push({x:g.x+Math.cos(a)*130,y:g.y+Math.sin(a)*130,t:.35+i*.3,r:R*.75,p}); } say({dogs:g.dogs.slice(-3).map(d=>[d.x,d.y])}); } }
 else if(k==='curl'){ g.mixT=0; if(q==='cold') say(); }
 else if(k==='cure'){ if(q==='cold'){ g.ice={x:g.x,y:g.y,r:170*g.area,life:4,t:0}; say({r:g.ice.r}); } else if(q==='volt'){ g.static=5; g.mixS=0; say(); } else{ const L=near(g,420).sort((a,b)=>d2(a,g.x,g.y)-d2(b,g.x,g.y)).slice(0,4+(g.shedN||0)); g.shedN=0; for(const m of L) toss(g,Math.atan2(m.y-g.y,m.x-g.x),{v:560,life:.8,r:20,k:.8,tick:true}); if(L.length) say(); } }
-else if(k==='heal'){ if(q==='burn'){ g.spicy=3; g.mixH=0; say(); } else if(q==='orbit'){ bones(g,2,10,3); say(); } else{ g.ward=Math.min(2,(g.ward||0)+1); g.say('shield'); say(); } } },
+else if(k==='heal'){ if(q==='burn'){ g.spicy=3; g.mixH=0; say(); } else if(q==='orbit'){ bones(g,2,10,3); say(); } else{ g.ward=Math.min(g.perk('ward',3)?3:2,(g.ward||0)+1); g.say('shield'); say(); } } },
 // 물었을 때
 bite(g,m,v){ const q=mixOf(g,'fang'); if(!q) return; const o={k:'fang_'+q,x:m.x,y:m.y,r:150}; if(q==='cold'){ g.say('shatter',{x:m.x,y:m.y,r:150}); for(const t of near(g,150,m.x,m.y)) if(t!==m){ hit(g,t,.8,'cold'); g.chill(t,.55,2); } g.chill(m,.5,2.5); } else if(q==='volt'){ const L=near(g,240,m.x,m.y).filter(t=>t!==m).slice(0,6); if(L.length) g.say('chain',{pts:[[m.x,m.y],...L.map(t=>[t.x,t.y])]}); for(const t of L) hit(g,t,.8,'volt'); } else if(q==='orbit') bones(g,1,8,3); g.say('mix',o); },
 // 얼음 깨물기: 느려지거나 언 놈은 더 아픔
@@ -45,7 +45,7 @@ else if(q==='fang'&&g.blend){ const m=g.blend; for(const t of near(g,70,m.x,m.y)
 // 폭풍이 끝남
 spun(g,R){ const q=mixOf(g,'spin'); if(q==='cold'){ g.say('nova',{x:g.x,y:g.y,r:R}); for(const m of near(g,R)){ freeze(m,1.3); hit(g,m,.7,'cold'); } } else if(q==='fang'&&g.blend){ const m=g.blend, a=g.spinA||0; g.blend=null; if(m.hp>0){ m.kx=Math.cos(a)*900; m.ky=Math.sin(a)*900; stun(m,.8); const x=m.x+Math.cos(a)*110, y=m.y+Math.sin(a)*110; g.say('quake',{x,y,r:130}); for(const t of near(g,130,x,y)) hit(g,t,1.3,'phys'); } } },
 // 웅크리기가 끝남
-uncurl(g){ const q=mixOf(g,'curl'); if(!q||q==='cold') return; g.say('mix',{k:'curl_'+q,x:g.x,y:g.y,r:230}); if(q==='orbit') for(let i=0;i<10;i++) toss(g,i/10*TAU,{k:.9}); else if(q==='ward'){ g.ward=Math.min(2,(g.ward||0)+1); g.say('shield'); } else for(const m of near(g,230)){ push(m,g.x,g.y,300); if(!m.boss&&!m.dare) m.fear=2.5; } },
+uncurl(g){ const q=mixOf(g,'curl'); if(!q||q==='cold') return; g.say('mix',{k:'curl_'+q,x:g.x,y:g.y,r:230}); if(q==='orbit') for(let i=0;i<10;i++) toss(g,i/10*TAU,{k:.9}); else if(q==='ward'){ g.ward=Math.min(g.perk('ward',3)?3:2,(g.ward||0)+1); g.say('shield'); } else for(const m of near(g,230)){ push(m,g.x,g.y,300); if(!m.boss&&!m.dare) m.fear=2.5; } },
 // 매 순간
 step(g,dt){ if(g.boneT>0) g.boneT-=dt;
 if(g.spinT>0){ g.spinA=((g.spinA||0)+dt*13)%TAU; const q=mixOf(g,'spin'); if(q==='ward'){ const R=170*g.area; for(const s of g.shots) if(s.foe&&d2(s,g.x,g.y)<R){ s.foe=false; s.vx*=-1.7; s.vy*=-1.7; s.life=1.4; g.say('reflect',{x:s.x,y:s.y}); } } const m=g.blend; if(m){ if(m.hp<=0) g.blend=null; else{ m.x=g.x+Math.cos(g.spinA)*105; m.y=g.y+Math.sin(g.spinA)*105; m.kx=m.ky=0; m.stun=Math.max(m.stun||0,.15); } } }
