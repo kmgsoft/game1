@@ -1,7 +1,9 @@
 // 이 게임에만 해당하는 값. 팔기 전에 BIZ 네 칸을 꼭 채울 것 (비어 있으면 스토어용 빌드가 멈춤)
 const BIZ={no:'',sale:'',addr:'',tel:''}; // 사업자등록번호, 통신판매업 신고번호, 사업장 주소, 고객 전화
+// 플레이스토어에 올라간 내 다른 게임 [이름, 앱 아이디]. 진짜로 올라간 뒤에만 적을 것. 토스판에는 규정 때문에 안 나옴
+const MORE=[];
 const TOSS=!!window.KTOSS, SHOP=TOSS?'토스':'Google Play';
-export const ID={key:"g2",name:"양말 도둑 강아지",ver:"1.0.0",mail:"kmgsoft01@gmail.com",price:'1,000원',item:"이어 하기 무제한",gives:"잡혔을 때 광고를 보지 않고, 판마다 몇 번이든 그 자리에서 이어 할 수 있어요.",saves:["dog2-save", "dog2-sound"],age:'이용 등급은 스토어에 표시된 것을 따라요',
+export const ID={key:"g2",name:"양말 도둑 강아지",ver:"1.0.0",mail:"kmgsoft01@gmail.com",price:'1,000원',item:"이어 하기 무제한",gives:"잡혔을 때 광고를 보지 않고, 판마다 몇 번이든 그 자리에서 이어 할 수 있어요.",saves:["dog2-save", "dog2-sound"],more:MORE,age:'이용 등급은 스토어에 표시된 것을 따라요',
 seller:['케이엠지소프트 (KMG Soft) · 대표 김서준',BIZ.no&&'사업자등록번호 '+BIZ.no,BIZ.sale&&'통신판매업 신고 '+BIZ.sale,BIZ.addr,BIZ.tel&&'전화 '+BIZ.tel,'문의 kmgsoft01@gmail.com'].filter(Boolean),
 terms:[['1. 게임 이용','이 약관은 케이엠지소프트가 만든 게임 양말 도둑 강아지에 적용돼요. 회원 가입 없이 쓸 수 있고, 게임 기록은 이 기기에 저장돼요. 앱을 지우거나 기기를 바꾸면 기록이 사라질 수 있어요.'],
 ['2. 파는 것',"이어 하기 무제한: 잡혔을 때 광고를 보지 않고, 판마다 몇 번이든 그 자리에서 이어 할 수 있어요. 한 번만 결제하며 정기 결제가 아니에요. 값은 결제 창에 나온 금액이 맞아요.",'결제는 '+SHOP+' 인앱 결제로 해요. 같은 계정으로 들어오면 앱을 다시 깔아도 산 기록을 다시 불러올 수 있어요.'],
