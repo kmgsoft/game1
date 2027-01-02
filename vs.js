@@ -202,7 +202,7 @@ export const EASE=[[2.67,2.88,2.92,1.95,1.92,2.04,2.86,2.01,1.86,2.24,3.21,4.03,
 // 탑은 지옥 마지막 판에서 시작해 한 층마다 체력 9%, 공격 4.5%씩 세짐
 export const power=n=>{ const f=floorOf(n); if(f){ const p=power(LEVELS-1); return {hp:p.hp*1.09**(f-1),atk:p.atk*1.045**(f-1),many:p.many}; } const L=WORLDS.length*STAGES, d=Math.floor(n/L), q=(n%L)/(L-1), e=deep(n), up=k=>STEP[k][d][0]+(STEP[k][d][1]-STEP[k][d][0])*q; return {hp:(1+e*.14)*.92*SWARM.hp[d]*up('hp')*(d?EASE[d-1][n%L]**.7:SOFT[n%L]**.45),atk:(1+e*.075)*.64*SWARM.atk[d]*up('atk')*(d?EASE[d-1][n%L]:SOFT[n%L]),v:d?1:Math.min(1.4,1+.10*(SOFT[n%L]-1))*[1,1.35,1.1,1,1.12][Math.floor(n%L/STAGES)],many:(n?1:.76)+Math.min(.45,e*.008)}; };
 // 판 안의 레벨: 처음에는 금방 오르고 갈수록 천천히. 4분이면 25쯤이고 거기서 멈춤
-export const LV_MAX=15, need=lv=>Math.round(lv*6.5+lv*lv*1.1);
+export const LV_MAX=25, need=lv=>Math.round(5+lv*1.9+lv*lv*.2);
 // 판 성격: 판마다 좋은 스킬이 다르도록 몹의 수·체력·공격과 속성 저항을 바꿈
 export const MOOD={mix:{name:'골고루',tip:'무엇이든 괜찮아요',many:1,hp:1,atk:1,xp:1,big:0,phys:0,el:0},horde:{name:'떼거리',tip:'약한 놈들이 잔뜩. 오라와 공격 범위가 좋아요',many:1.65,hp:.60,atk:.72,xp:.66,big:-.5,phys:0,el:0},tough:{name:'단단한 놈들',tip:'수는 적고 체력이 많아요. 센 발톱과 급소가 좋아요',many:.66,hp:1.55,atk:.97,xp:1.6,big:1,phys:-20,el:30},fierce:{name:'사나운 놈들',tip:'아프게 때려요. 단단한 털과 체력 회복이 좋아요',many:.92,hp:.85,atk:1.42,xp:1.1,big:.3,phys:0,el:0},king:{name:'대장판',tip:'대장이 아주 세요. 피해와 방어를 같이 챙기세요',many:.95,hp:1,atk:1.05,xp:1.05,big:0,phys:0,el:0}};
 export const moodOf=n=>castOf(n).mood;
@@ -429,9 +429,9 @@ collect(dt){
 const R=this.fx.has('magnet')?460:165; for(const g of this.gems){ g.born??=this.t; if(this.t-g.born<1.1) continue; const d=Math.hypot(g.x-this.x,g.y-this.y); if(d<R||g.pull){ g.pull=(g.pull||60)+dt*1500; const s=Math.min(d,g.pull*dt); g.x+=(this.x-g.x)/(d||1)*s; g.y+=(this.y-g.y)/(d||1)*s; if(d-s<18){ g.got=true; if(g.k==='bone') this.heal(Math.round(this.max*.25)); else if(g.k==='item'){ this.loot.push(g.l); this.say('item',{l:g.l}); } else if(g.k==='box'){ const l=this.r()<.5?this.drop():{kind:this.scroll(),n:1}; this.loot.push(l); this.say('box',{l}); } else{ this.xp+=g.n; this.ate=(this.ate||0)+g.n; this.say('gem',{n:g.n}); } } } } this.gems=this.gems.filter(g=>!g.got); if(this.gems.length>90){ const a=this.gems.findIndex(g=>!g.k), b=this.gems.findIndex((g,i)=>i>a&&!g.k); if(a>=0&&b>=0){ this.gems[b].n+=this.gems[a].n; this.gems.splice(a,1); } }
 if(this.lv>=LV_MAX) this.xp=0;
 if(this.xp>=need(this.lv)&&!this.over){ this.xp-=need(this.lv); this.lv++; this.heal(Math.round(this.max*.04),true); const L=this.deal(); if(L.length){ this.pend=1; this.cards=L; this.fresh(1,1); } else{ this.heal(Math.round(this.max*.06)); this.score+=2; } this.say('level',{lv:this.lv,done:!L.length}); }
-// 정예를 잡으면 그 자리에서 스킬 하나를 한 번에 두 단계 올림. 파란 무리를 다 잡으면 석 장 가운데 두 개를 한 단계씩
-else if(this.boon>0&&!this.over){ this.boon--; const L=this.deal(); if(L.length){ this.pend=1; this.cards=L; this.fresh(2,1); this.say('level',{lv:this.lv,boon:true}); } else this.heal(Math.round(this.max*.12)); }
-else if(this.pair>0&&!this.over){ this.pair--; const L=this.deal(); if(L.length){ this.pend=1; this.cards=L; this.fresh(1,2); this.say('level',{lv:this.lv,boon:true}); } else this.heal(Math.round(this.max*.12)); }
+// 정예를 잡거나 파란 무리를 다 잡으면 그 자리에서 스킬 하나를 한 단계 올림. prize=왜 골랐는지(화면 제목용)
+else if(this.boon>0&&!this.over){ this.boon--; const L=this.deal(); if(L.length){ this.pend=1; this.cards=L; this.fresh(1,1,'elite'); this.say('level',{lv:this.lv,boon:true}); } else this.heal(Math.round(this.max*.12)); }
+else if(this.pair>0&&!this.over){ this.pair--; const L=this.deal(); if(L.length){ this.pend=1; this.cards=L; this.fresh(1,1,'pack'); this.say('level',{lv:this.lv,boon:true}); } else this.heal(Math.round(this.max*.12)); }
 }
 // 첫 스킬을 고르기 전에만 스킬트리를 바꿈. 첫 카드도 새로 뽑음
 setTree(k){ if(Object.keys(this.pick).length||this.t>0) return; this.tree=treeOf(k,this.pas); this.cards=this.deal(); }
@@ -444,7 +444,7 @@ deal(skip=[]){ const L=this.pool().filter(([k])=>!skip.includes(k)), out=[]; whi
 take(k){ const c=CARDS[k]; if(!c) return; this.pick[k]=this.has(k)?this.has(k)+1:c.from||1; if(k==='curl'&&this.twin('curl')){ this.hp0??=this.max; const q=Math.round(this.hp0*.02); this.max+=q; this.heal(q,true); } }
 // 다시 뽑기: 카드 한 번에 한 번만. 지금 석 장 말고 다른 것을 먼저 보여 줌
 // 새 카드 한 판: 한 번 고를 때 step단계, 모두 picks개
-fresh(step,picks){ this.twice=step; this.picks=Math.min(picks,this.cards.length); this.taken=[]; this.rolled=false; }
+fresh(step,picks,prize=''){ this.prize=prize; this.twice=step; this.picks=Math.min(picks,this.cards.length); this.taken=[]; this.rolled=false; }
 get open(){ return (this.cards||[]).filter(k=>!this.taken?.includes(k)); }
 get canRoll(){ return !!this.pend&&!this.taken?.length&&!this.rolled&&this.pool().length>this.cards.length; }
 reroll(){ if(!this.canRoll) return false; this.rolled=true; const old=this.cards, L=this.deal(old); for(const k of old) if(L.length<3&&!L.includes(k)) L.push(k); this.cards=L; return true; }
